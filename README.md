@@ -57,6 +57,48 @@ un proyecto de opencode, así que no se adivina. También funcionan desde el
 Makefile de cada proyecto, si los tiene. `desktop` y `web` son alias de los dos
 de OpenChamber.
 
+### Sincronizar copias de sesiones WSL/Windows
+
+Desde Ubuntu/WSL, con OpenCode V2 instalado en ambos entornos y sus servicios
+locales disponibles, ejecuta:
+
+```sh
+make sync-sessions                    # previsualiza ambas direcciones
+make sync-sessions APPLY=1            # sincroniza ambas direcciones
+make sync-sessions APPLY=1 DIRECTION=wsl-to-windows
+make sync-sessions APPLY=1 DIRECTION=windows-to-wsl
+```
+
+La herramienta usa la API HTTP completa de ambos servicios: consulta el de Windows
+mediante un puente local PowerShell porque `localhost` de Windows no es accesible
+directamente desde WSL. Así no usa el export truncado de la CLI ni manipula SQLite.
+Importa en orden padre/hija. **Nunca reutiliza el ID original ni sobrescribe una
+sesión**: cada contenido nuevo crea una sesión copia con ID determinista propio.
+Las repeticiones son idempotentes. Al detectar que cambiaron tanto el origen como
+su última copia, registra la divergencia y no propaga esa versión automáticamente.
+Las copias no se re-sincronizan hacia el origen como sesiones nuevas.
+
+Solo procesa directorios existentes cuya ubicación física puede verificarse:
+traduce Linux/UNC WSL y rutas de unidades montadas con `wslpath`; omite las rutas
+que no se pueden traducir o validar. No configura equivalencias arbitrarias de
+raíces. No sincroniza borrados de sesiones.
+
+La procedencia queda en `~/.local/state/opencode/session-sync.json`: IDs y hashes
+SHA-256 de los exports de origen y destino, nunca los mensajes. El manifiesto y el
+bloqueo tienen permisos privados; no ejecutes dos sincronizaciones concurrentes.
+La vista previa no importa ni escribe procedencia. Los errores no muestran el
+cuerpo de conversaciones ni credenciales.
+
+Los exports se obtienen por API sin truncamiento. Para enviar a Windows se usa un
+JSON temporal privado en WSL (necesario para no superar el límite de argumentos
+de Windows), que se elimina al cerrar la petición; una terminación abrupta puede
+dejarlo en el directorio temporal. El manifiesto no guarda contenido de sesiones.
+El servicio WSL se lee desde
+`~/.local/state/opencode/service.json`; el puente consulta el archivo equivalente
+del perfil Windows. No envía sesiones a RuleSync ni a ningún servicio externo.
+Requiere Python 3, interop WSL, PowerShell de Windows, `wslpath` y ambos servicios
+de OpenCode disponibles.
+
 **`opencode-web` te imprime una contraseña.** `opencode serve` arranca
 autenticado y su API responde `401` sin ella, así que el target la captura del
 log y te la enseña. Sin eso tendrías una web en blanco sin explicación.

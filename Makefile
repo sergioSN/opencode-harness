@@ -56,7 +56,7 @@ CHECK_PROJECT = @test -n "$(PROJECT)" || { \
         context7 context7-cli codegraph codegraph-snippet \
         opencode opencode-web \
         openchamber-desktop openchamber-web desktop web \
-        stop status upgrade clean
+        stop status upgrade clean sync-sessions
 
 ## ------------------------------------------------------------- ayuda
 help: ## Muestra esta ayuda
@@ -220,6 +220,9 @@ stop: ## Detiene los servidores de opencode y de OpenChamber
 status: ## Lista los servidores de opencode y de OpenChamber en marcha
 	@bash $(REPO)/scripts/opencode-serve.sh status
 	@PATH="$(NPM_PREFIX)/bin:$$PATH" openchamber status || true
+
+sync-sessions: ## Previsualiza la sincronización bidireccional (APPLY=1 crea copias nuevas)
+	@python3 "$(REPO)/scripts/sync-sessions.py" $(if $(filter 1,$(APPLY)),--apply,) $(if $(DIRECTION),--direction $(DIRECTION),)
 
 upgrade: ## Actualiza plugins, opencode y openchamber
 	@opencode plugin update 2>&1 | sed 's/^/   /'
