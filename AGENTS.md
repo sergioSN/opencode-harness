@@ -28,6 +28,20 @@ repo es la configuración global de opencode.
 ese repo: los comandos de test reales, las reglas de negocio, qué no tocar. El
 agente global define el bucle, no los comandos de tu proyecto.
 
+<!-- BEGIN SHARED HARNESS RULES -->
+## Flujo compartido de desarrollo
+
+Lee primero las reglas específicas y el estado del proyecto. Conserva cambios
+previos. Para cambios pequeños, reproduce o define una comprobación antes de
+editar y verifica el resultado en el punto de entrada real. Para cambios
+sustanciales usa `ship-change`; las skills `tdd`, `diagnosing-bugs`,
+`codebase-design`, `code-review` y `verification` son el flujo común.
+No dependas de lanzadores ni de nombres de agente para ejecutar ese flujo.
+
+Actualiza la documentación enlazada desde el código y ejecuta los controles
+reales del proyecto. Separa lo comprobado de lo pendiente. No publiques,
+despliegues ni modifiques servicios externos sin autorización.
+
 ### Commits: convencionales, atómicos y en inglés
 
 Está aquí, y no solo en la skill, por una razón concreta: la regla del
@@ -47,7 +61,7 @@ chore(config): align agent model settings
 ```
 
 Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
-`chore`, `revert`. El `scope` es el ámbito del proyecto (`auth`, `db`, `ui`…); si
+`chore`, `revert`, `ci`. El `scope` es el ámbito del proyecto (`auth`, `db`, `ui`…); si
 el proyecto declara los suyos, se usan esos.
 
 **Atómicos.** Un commit, un cambio lógico. Dos reglas que se comprueban:
@@ -77,7 +91,7 @@ tipo de cambio, no el producto, equipo ni componente:
 - `fix/`: corrige bugs; `bugfix/` es alias aceptado, pero se prefiere `fix/` para nuevas ramas.
 - `hotfix/`: corrección urgente y muy acotada; no es sinónimo de un fix pequeño.
 - Para otros trabajos, usa el tipo correspondiente: `docs/`, `style/`, `refactor/`,
-  `perf/`, `test/`, `build/`, `chore/` o `revert/`.
+  `perf/`, `test/`, `build/`, `chore/` o `revert/`. Usa `ci/` para CI.
 
 Pon el producto o área después del tipo. Por ejemplo, la nueva funcionalidad de
 aprendizaje infantil va en `feature/openchamber-child-learning-ux`, no en
@@ -135,6 +149,8 @@ cosa, manda el suyo. Lo que no puede hacer es decir menos de lo que dice esto.
 Y lo revisa el `reviewer`, que mira dos cosas: que el mensaje diga «optimizado»
 o «arreglado» sin la cifra que lo demuestra, y que el diff mezcle cambios sin
 relación entre sí.
+
+<!-- END SHARED HARNESS RULES -->
 
 ### Las listas de opencode van por el service, no por el disco
 
