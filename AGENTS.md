@@ -28,6 +28,20 @@ repo es la configuración global de opencode.
 ese repo: los comandos de test reales, las reglas de negocio, qué no tocar. El
 agente global define el bucle, no los comandos de tu proyecto.
 
+<!-- BEGIN SHARED HARNESS RULES -->
+## Flujo compartido de desarrollo
+
+Lee primero las reglas específicas y el estado del proyecto. Conserva cambios
+previos. Para cambios pequeños, reproduce o define una comprobación antes de
+editar y verifica el resultado en el punto de entrada real. Para cambios
+sustanciales usa `ship-change`; las skills `tdd`, `diagnosing-bugs`,
+`codebase-design`, `code-review` y `verification` son el flujo común.
+No dependas de lanzadores ni de nombres de agente para ejecutar ese flujo.
+
+Actualiza la documentación enlazada desde el código y ejecuta los controles
+reales del proyecto. Separa lo comprobado de lo pendiente. No publiques,
+despliegues ni modifiques servicios externos sin autorización.
+
 ### Commits: convencionales, atómicos y en inglés
 
 Está aquí, y no solo en la skill, por una razón concreta: la regla del
@@ -47,7 +61,7 @@ chore(config): align agent model settings
 ```
 
 Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
-`chore`, `revert`. El `scope` es el ámbito del proyecto (`auth`, `db`, `ui`…); si
+`chore`, `revert`, `ci`. El `scope` es el ámbito del proyecto (`auth`, `db`, `ui`…); si
 el proyecto declara los suyos, se usan esos.
 
 **Atómicos.** Un commit, un cambio lógico. Dos reglas que se comprueban:
@@ -77,7 +91,7 @@ tipo de cambio, no el producto, equipo ni componente:
 - `fix/`: corrige bugs; `bugfix/` es alias aceptado, pero se prefiere `fix/` para nuevas ramas.
 - `hotfix/`: corrección urgente y muy acotada; no es sinónimo de un fix pequeño.
 - Para otros trabajos, usa el tipo correspondiente: `docs/`, `style/`, `refactor/`,
-  `perf/`, `test/`, `build/`, `chore/` o `revert/`.
+  `perf/`, `test/`, `build/`, `chore/` o `revert/`. Usa `ci/` para CI.
 
 Pon el producto o área después del tipo. Por ejemplo, la nueva funcionalidad de
 aprendizaje infantil va en `feature/openchamber-child-learning-ux`, no en
@@ -89,8 +103,16 @@ aprendizaje infantil va en `feature/openchamber-child-learning-ux`, no en
 Antes de crear una rama o redactar/actualizar una spec o un plan, comprueba la
 base más reciente para no diseñar trabajo sobre código obsoleto:
 
-1. Ejecuta `git fetch --all` e identifica el remoto de integración del proyecto
-   (normalmente `origin`). Revisa `git status` y conserva todo el trabajo local.
+1. Ejecuta `git fetch --all` cuando el entorno tenga acceso Git autorizado, e
+   identifica el remoto de integración del proyecto (normalmente `origin`).
+   Revisa `git status` y conserva todo el trabajo local. En Codex Cloud sin
+   acceso Git, acepta sólo un snapshot preparado por una vía autorizada.
+   Confirma, antes de crear la rama o tocar la spec/plan, el repo canónico,
+   el ref objetivo, su SHA vigente y el origen y momento del refresco.
+   Contrasta el ref/SHA con una fuente autorizada (por ejemplo, el conector
+   de GitHub) y verifica que la base local corresponde al commit confirmado.
+   Si no puedes comprobar la frescura, detente e informa; no crees la rama
+   ni redactes o actualices la spec o el plan sobre una base incierta.
 2. Trabajo normal: elige la rama upstream más reciente, priorizando `develop`, luego `main` y `master`.
    Si sólo existe `develop` local sin upstream, pregunta;
    no supongas que está al día.
@@ -135,6 +157,8 @@ cosa, manda el suyo. Lo que no puede hacer es decir menos de lo que dice esto.
 Y lo revisa el `reviewer`, que mira dos cosas: que el mensaje diga «optimizado»
 o «arreglado» sin la cifra que lo demuestra, y que el diff mezcle cambios sin
 relación entre sí.
+
+<!-- END SHARED HARNESS RULES -->
 
 ### Las listas de opencode van por el service, no por el disco
 

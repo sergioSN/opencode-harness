@@ -1,7 +1,8 @@
-# opencode-harness
+# ai-de-harness
 
-La configuración global de **opencode**, puesta en git, y los lanzadores para
-trabajar con ella desde la terminal, el navegador y OpenChamber.
+El **arnés de desarrollo compartido** para OpenCode, OpenChamber y Codex Cloud.
+El repositorio y las rutas de OpenCode conservan el nombre técnico
+`opencode-harness` por compatibilidad.
 
 opencode lee sus ajustes de `~/.config/opencode/`, que es una caja negra: sin
 git, sin diff, sin forma de saber qué cambió ni cuándo. Aquí esa caja está
@@ -115,6 +116,13 @@ El flujo global define el método, no los comandos de tu proyecto: cada agente
 descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
 ha sacado. Lo específico se queda en el `AGENTS.md` de cada repo, que es la
 fuente de verdad del proyecto.
+
+## Codex Cloud
+
+El [piloto para Codex Cloud](docs/codex-cloud.md) reutiliza el flujo y las
+skills comunes de este repo desde una revisión fijada. No modifica la
+configuración de OpenCode ni los lanzadores de OpenChamber. La prueba de
+instalación se puede ejecutar con `bash tests/test-codex-adapter.sh`.
 
 ## Skills opcionales para otros proyectos
 

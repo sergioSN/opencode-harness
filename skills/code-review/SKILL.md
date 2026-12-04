@@ -54,9 +54,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Use the local reviewer agent
+### 4. Review in read-only mode
 
-Use the configured read-only `reviewer` agent. Give it the fixed-point diff, commit list, relevant standards, and spec path. Ask it to report the two axes separately as `## Standards` and `## Spec`; if no spec exists, say so rather than inventing one. The local reviewer has no issue-tracker dependency.
+Use the configured read-only `reviewer` agent when available. Otherwise, use an independent read-only review if the runtime permits it, or review the same evidence yourself and label it as a self-review. Give the reviewer the fixed-point diff, commit list, relevant standards, and spec path. Report the two axes separately as `## Standards` and `## Spec`; if no spec exists, say so rather than inventing one. No issue tracker is required.
 
 The review request should include:
 
