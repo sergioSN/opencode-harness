@@ -30,6 +30,12 @@ ejecuta su comprobación explícita de arranque y lee la guía compartida
 antes de editar. Usa estas instrucciones para los detalles del proyecto.
 ```
 
+El campo `source` identifica la fuente canónica esperada, pero validar esa
+cadena no prueba que una copia fuera obtenida de allí. Verifica la procedencia
+al adquirir el checkout: úsalo sólo si llegó por el conector autorizado desde
+el repositorio canónico o por una copia aprobada de esa misma procedencia, y
+contrasta el SHA completo con el commit que revisaste.
+
 Las skills locales en `.agents/skills/` se reservan para procesos propios
 del proyecto. No se copian al repo las reglas ni las skills comunes. No
 elimines reglas locales de despliegue, privacidad, seguridad o pruebas al
@@ -96,11 +102,28 @@ proyecto no basta. Ejecuta el primer arranque en el proyecto piloto y confirma
 el montaje antes de ampliar el uso. Una republicación del entorno no modifica
 las tareas existentes.
 
+## Frescura del repositorio del producto
+
+Verificar el pin del harness no verifica qué versión del producto tienes.
+Si la tarea no puede hacer `git fetch --all`, confirma desde el conector
+autorizado el repo canónico, el ref objetivo y su SHA vigente. Registra el
+origen y momento del refresco del snapshot, y comprueba que la base de trabajo
+local corresponde al SHA confirmado. El acceso del conector para esta
+verificación funciona fuera de la VM que ejecuta la tarea. Si la base no está
+confirmada o falta el commit debido, detente e informa antes de crear ramas
+o redactar o actualizar specs y planes. No se relajan controles de CI,
+seguridad o publicación.
+
 ## Evolución y alcance
 
-- Actualiza el harness con un diff revisado. Cambia cada pin en una PR propia,
-  verifica en un entorno limpio y republícalo. Conserva el SHA previo para volver
-  a él; no actualices a la última rama de forma automática.
+- Actualiza el harness con un diff revisado. Cambia cada pin en una PR propia.
+  En un perfil de preparación aislado y limpio, instala el nuevo SHA revisado
+  y ejecuta la verificación explícita antes de republicar el entorno. No borres
+  un perfil anterior para forzar la instalación. Conserva el SHA y la procedencia
+  del pin anterior: para volver atrás, restaura ese pin mediante un cambio
+  revisado, prepara otro perfil limpio con la copia anterior y vuelve a verificar
+  y republicar. Las tareas existentes conservan su propio estado. No actualices
+  a la última rama de forma automática.
 - Incorpora primero proyectos activos y con autorización. No reactives proyectos
   archivados o antiguos ni cambies sus automatizaciones para desplegar el arnés.
 - Para explorar el catálogo de Matt Pocock, revisa contenido y licencia, fija

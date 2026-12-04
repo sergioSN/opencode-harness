@@ -39,6 +39,8 @@ done
 for base_rule in \
   'Antes de crear una rama o redactar/actualizar una spec o un plan' \
   'git fetch --all' \
+  'el ref objetivo, su SHA vigente y el origen y momento del refresco.' \
+  'Si no puedes comprobar la frescura, detente e informa; no crees la rama' \
   'remoto de integración del proyecto' \
   'Revisa `git status` y conserva todo el trabajo local.' \
   'Trabajo normal: elige la rama upstream más reciente, priorizando `develop`, luego `main` y `master`.' \
