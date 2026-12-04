@@ -103,8 +103,16 @@ aprendizaje infantil va en `feature/openchamber-child-learning-ux`, no en
 Antes de crear una rama o redactar/actualizar una spec o un plan, comprueba la
 base más reciente para no diseñar trabajo sobre código obsoleto:
 
-1. Ejecuta `git fetch --all` e identifica el remoto de integración del proyecto
-   (normalmente `origin`). Revisa `git status` y conserva todo el trabajo local.
+1. Ejecuta `git fetch --all` cuando el entorno tenga acceso Git autorizado, e
+   identifica el remoto de integración del proyecto (normalmente `origin`).
+   Revisa `git status` y conserva todo el trabajo local. En Codex Cloud sin
+   acceso Git, acepta sólo un snapshot preparado por una vía autorizada.
+   Confirma, antes de crear la rama o tocar la spec/plan, el repo canónico,
+   el ref objetivo, su SHA vigente y el origen y momento del refresco.
+   Contrasta el ref/SHA con una fuente autorizada (por ejemplo, el conector
+   de GitHub) y verifica que la base local corresponde al commit confirmado.
+   Si no puedes comprobar la frescura, detente e informa; no crees la rama
+   ni redactes o actualices la spec o el plan sobre una base incierta.
 2. Trabajo normal: elige la rama upstream más reciente, priorizando `develop`, luego `main` y `master`.
    Si sólo existe `develop` local sin upstream, pregunta;
    no supongas que está al día.
