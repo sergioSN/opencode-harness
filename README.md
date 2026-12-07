@@ -11,6 +11,7 @@ el comando de prueba, reproduce el síntoma y comprueba el arreglo. Las skills
 son guías para cada paso, desde el diagnóstico hasta la verificación. Para un
 cambio de mayor alcance, `ship-change` organiza la especificación, el plan, las
 tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>`.
+En Codex local puedes pedir «Usa la skill `ship-change` para este cambio».
 
 ## Qué contiene
 
@@ -22,7 +23,7 @@ tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>
 | Comando `/ship` de OpenCode | [commands/ship.md](commands/ship.md) |
 | Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
 | Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
-| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex Cloud](docs/codex-cloud.md) |
+| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex local y Codex Cloud](docs/codex-cloud.md) |
 
 ### Agentes de OpenCode y Codex
 
@@ -69,10 +70,12 @@ Windows**. Sin nada de eso, la config y los agentes siguen funcionando.
 
 El adaptador instala las reglas comunes, seis skills y los perfiles TOML de
 `developer`, `reviewer` y `janitor`. En el cliente local, pide por ejemplo
-que delegue la revisión del diff a `reviewer`. Consulta la
-[instalación local y la preparación de Cloud](docs/codex-cloud.md).
+que delegue la revisión del diff a `reviewer`.
 
-## Uso de los lanzadores
+- **Codex local.** Instala el arnés desde una revisión fijada y abre una sesión nueva. [Instalación en Codex local](docs/codex-cloud.md#instalación-en-codex-local).
+- **Codex Cloud.** Prepara el entorno con la revisión que fija el proyecto y verifica la instalación al iniciar la tarea. [Guía para proyectos en Cloud](docs/codex-cloud.md#contrato-de-un-proyecto).
+
+## Uso de los lanzadores de OpenCode y OpenChamber
 
 ```sh
 make opencode            PROJECT=...   # el TUI
@@ -135,8 +138,8 @@ de OpenCode disponibles.
 
 ## Skills opcionales para otros proyectos
 
-El flujo de este repo es autónomo: `make setup`, `make check` y `/ship` usan las
-skills locales incluidas aquí. No hace falta instalar catálogos externos para
+OpenCode usa las skills incluidas en este repositorio. El adaptador instala
+las mismas seis skills en Codex local y Codex Cloud. No hace falta instalar catálogos externos para
 desarrollar con el arnés.
 
 Si ya usas otros catálogos, pueden complementar el flujo cuando una tarea lo
@@ -152,6 +155,16 @@ en `make setup` o `make check`, y el SDD local funciona aunque no estén
 disponibles.
 
 ## Si algo falla
+
+### Codex local y Codex Cloud
+
+Si falta una skill o un agente, comprueba los archivos instalados con
+`--verify` según la guía de tu entorno. En Codex local, abre una sesión
+nueva tras instalar los perfiles. En Cloud, comprueba qué agentes expone la
+tarea y sigue el [inicio explícito de cada tarea](docs/codex-cloud.md#inicio-explícito-de-cada-tarea-en-codex-cloud)
+si el catálogo omite una skill.
+
+### OpenCode y OpenChamber
 
 | Síntoma | Causa |
 |---|---|
