@@ -1,0 +1,38 @@
+name: Codex reviewer sandbox
+on:
+  pull_request:
+    paths:
+      - 'codex/agents/**'
+      - 'scripts/install-codex.py'
+      - '.github/workflows/codex-reviewer.yml'
+permissions:
+  contents: read
+jobs:
+  reviewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix "$RUNNER_TEMP/cli" @openai/codex@0.120.0
+      - name: Check the installed reviewer policy against a writable file
+        shell: bash
+        run: |
+          profile_home=$(mktemp -d)
+          python3 scripts/install-codex.py --home "$profile_home" --revision "$(git rev-parse HEAD)" --apply
+          mode=$(python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["sandbox_mode"])' "$profile_home/.codex/agents/reviewer.toml")
+          test "$mode" = read-only
+          export CODEX_HOME="$profile_home/.codex"
+          cd "$profile_home"
+          echo original > sample
+          "$RUNNER_TEMP/cli/node_modules/.bin/codex" sandbox linux --enable use_legacy_landlock -c "sandbox_mode=\"$mode\"" -- python3 - <<'PY'
+          from pathlib import Path
+          import errno
+          sample = Path("sample")
+          assert sample.read_text() == "original\n"
+          try:
+              sample.write_text("changed")
+          except OSError as exc:
+              assert exc.errno in (errno.EROFS, errno.EACCES, errno.EPERM), exc
+          else:
+              raise SystemExit("reviewer could write")
+          PY
+          grep -qx original sample

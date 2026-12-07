@@ -69,6 +69,9 @@ def install(args, revision):
     files = {home / ".codex/AGENTS.md": (
         f"# Harness compartido — {revision}\n\n".encode() + rules + b"\n"
     )}
+    for role in ("developer", "reviewer", "janitor"):
+        profile = f"{role}.toml"
+        files[home / ".codex/agents" / profile] = git("show", f"{revision}:codex/agents/{profile}")
     skills_root = home / ".agents/skills"
     for name in SKILLS:
         records = git("ls-tree", "-r", "-z", revision, "--", f"skills/{name}").split(b"\0")
@@ -129,6 +132,7 @@ if __name__ == "__main__":
         home = options.home.resolve()
         print(f"Verificado: {revision}; {total} ficheros gestionados.")
         print(f"Reglas comunes: {home / '.codex/AGENTS.md'}")
+        print(f"Agentes Codex: {home / '.codex/agents'}")
         print(f"Skills comunes: {home / '.agents/skills'}")
         if options.project is not None:
             print(f"Reglas del proyecto: {options.project.resolve() / 'AGENTS.md'}")

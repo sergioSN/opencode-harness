@@ -1,10 +1,8 @@
 # ai-de-harness
 
-Este arnés reúne las reglas, las guías de trabajo y las herramientas que puedes
-reutilizar al desarrollar en varios proyectos. OpenCode carga la configuración
-compartida, OpenChamber ofrece una interfaz para trabajar con OpenCode y Codex
-Cloud puede instalar las reglas y guías desde una revisión fijada. El repositorio
-conserva el nombre técnico `opencode-harness` por compatibilidad.
+Este repositorio reúne las reglas, los agentes y las guías que usamos para desarrollar
+y revisar cambios con OpenCode y Codex. Puedes trabajar con Codex en local o en
+Codex Cloud. Si usas OpenCode, también encontrarás lanzadores para OpenChamber.
 
 ## Cómo se trabaja con el arnés
 
@@ -23,7 +21,7 @@ tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>
 | Agentes de OpenCode y comando para iniciar un cambio | [agents/](agents/) y [commands/ship.md](commands/ship.md) |
 | Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
 | Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
-| Adaptador para instalar y verificar el arnés en Codex Cloud | [Guía de Codex Cloud](docs/codex-cloud.md) |
+| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex Cloud](docs/codex-cloud.md) |
 
 ### Los agentes de OpenCode
 
@@ -63,12 +61,12 @@ Windows**. Sin nada de eso, la config y los agentes siguen funcionando.
 > entiende solo. Si vienes del repo anterior, `make setup` deja un symlink en la
 > ruta antigua y tus Makefiles siguen funcionando sin tocarlos.
 
-### Codex Cloud
+### Codex local y Codex Cloud
 
-El [piloto para Codex Cloud](docs/codex-cloud.md) reutiliza el flujo y las
-skills comunes de este repo desde una revisión fijada. No modifica la
-configuración de OpenCode ni los lanzadores de OpenChamber. La prueba de
-instalación se puede ejecutar con `bash tests/test-codex-adapter.sh`.
+El adaptador instala las reglas comunes, seis skills y los perfiles TOML de
+`developer`, `reviewer` y `janitor`. En el cliente local, pide por ejemplo
+que delegue la revisión del diff a `reviewer`. Consulta la
+[instalación local y la preparación de Cloud](docs/codex-cloud.md).
 
 ## Uso de los lanzadores
 

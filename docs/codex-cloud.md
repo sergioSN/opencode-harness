@@ -1,10 +1,29 @@
-# ai-de-harness en Codex Cloud
+# ai-de-harness en Codex local y Codex Cloud
 
 El harness es la fuente de verdad del método de desarrollo. OpenCode conserva
 sus launchers, agentes y `/ship` actuales; Codex usa las mismas seis skills con
 sus referencias y las reglas compartidas de `AGENTS.md`. El nombre del
 repositorio no cambia. El instalador no instala plugins, inicia servicios,
 copia configuración de WSL ni lee credenciales.
+
+## Instalación en Codex local
+
+Desde un checkout limpio del harness en el SHA que hayas revisado, con Git,
+Python 3 y el directorio de configuración predeterminado de Codex:
+
+```sh
+rev=$(git rev-parse HEAD)
+python3 scripts/install-codex.py --revision "$rev"
+python3 scripts/install-codex.py --revision "$rev" --apply
+python3 scripts/install-codex.py --revision "$rev" --verify
+```
+
+Abre una sesión nueva de un cliente compatible con subagentes personalizados.
+Pide que delegue la revisión de un diff a `reviewer`. Sus comandos locales se
+ejecutan con `sandbox_mode = "read-only"`. El perfil `developer` implementa
+cambios y `janitor` pide confirmación antes de limpiar ramas o worktrees.
+Los permisos de herramientas externas se administran en el cliente.
+En Cloud, comprueba qué agentes expone la tarea antes de delegar.
 
 ## Contrato de un proyecto
 
@@ -64,8 +83,8 @@ reglas compartidas.
    ```
 
 El instalador lee solamente objetos Git de esa revisión y escribe, previo
-consentimiento, en `~/.codex/AGENTS.md` y `~/.agents/skills/`. No toca
-configuraciones de permisos ni sobreescribe archivos diferentes. Repetir el
+consentimiento, en `~/.codex/AGENTS.md`, `~/.codex/agents/` y `~/.agents/skills/`. No toca
+la configuración global de permisos ni sobreescribe archivos diferentes. Repetir el
 mismo SHA con el mismo contenido no cambia nada. Si hay una guía previa o
 `AGENTS.override.md`, una skill del mismo nombre distinta, o un enlace
 simbólico de destino, para: no borres la configuración existente para forzarlo.
