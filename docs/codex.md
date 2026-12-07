@@ -1,15 +1,33 @@
 # ai-de-harness en Codex local y Codex Cloud
 
-El harness es la fuente de verdad del método de desarrollo. OpenCode conserva
-sus launchers, agentes y `/ship` actuales; Codex usa las mismas seis skills con
-sus referencias y las reglas compartidas de `AGENTS.md`. El nombre del
-repositorio no cambia. El instalador no instala plugins, inicia servicios,
-copia configuración de WSL ni lee credenciales.
+Ambos entornos usan el mismo adaptador. Después de la preparación común, sigue
+el recorrido que corresponda:
+
+- **En tu equipo**, sigue la [instalación en Codex local](#instalación-en-codex-local) y abre una sesión nueva.
+- **En Codex Cloud**, empieza por el [contrato del proyecto](#contrato-de-un-proyecto), prepara el entorno y verifica el arnés al abrir cada tarea.
+
+## Preparación común
+
+Necesitas Git, Python 3 y un checkout del repositorio canónico del arnés con
+sus objetos Git. Comprueba la procedencia de la copia y el SHA completo del
+commit revisado antes de ejecutar su instalador.
+
+El instalador lee los archivos de ese commit. En el perfil predeterminado
+instala las reglas comunes en `~/.codex/AGENTS.md`, los tres perfiles TOML en
+`~/.codex/agents/` y las seis skills con sus referencias en `~/.agents/skills/`.
+Las reglas y los comandos propios del proyecto se mantienen en su `AGENTS.md`.
+
+En ambos recorridos, ejecuta primero la previsualización, revisa cuántos archivos
+se instalarán y usa `--apply` para escribirlos. Después, `--verify` comprueba
+que los archivos instalados coinciden con la revisión elegida. Repetir la
+instalación de la misma revisión conserva los archivos idénticos. Si el
+instalador detecta contenido distinto, un enlace simbólico de destino o un
+`AGENTS.override.md`, revisa el conflicto o usa un perfil limpio.
 
 ## Instalación en Codex local
 
-Desde un checkout limpio del harness en el SHA que hayas revisado, con Git,
-Python 3 y el directorio de configuración predeterminado de Codex:
+Desde la raíz del checkout revisado del arnés, selecciona la revisión con
+`--revision`. Este recorrido funciona sin crear un manifiesto de proyecto.
 
 ```sh
 rev=$(git rev-parse HEAD)
@@ -23,9 +41,10 @@ Pide que delegue la revisión de un diff a `reviewer`. Sus comandos locales se
 ejecutan con `sandbox_mode = "read-only"`. El perfil `developer` implementa
 cambios y `janitor` pide confirmación antes de limpiar ramas o worktrees.
 Los permisos de herramientas externas se administran en el cliente.
-En Cloud, comprueba qué agentes expone la tarea antes de delegar.
 
-## Contrato de un proyecto
+## Preparación de Codex Cloud
+
+### Contrato de un proyecto
 
 Adopta un proyecto a la vez. La raíz contiene una referencia versionada
 `.harness-lock.json`:
@@ -61,7 +80,7 @@ elimines reglas locales de despliegue, privacidad, seguridad o pruebas al
 deduplicar. Commits de tipo `ci:` y ramas `ci/` son compatibles con las
 reglas compartidas.
 
-## Preparación: instalar sólo una copia revisada
+### Instalar en el entorno de Cloud
 
 1. Crea un entorno privado para el proyecto desde **Settings → Codex Cloud →
    Environments**. Mantén su repo como principal. Prepara por el conector
@@ -82,16 +101,7 @@ reglas compartidas.
    python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
    ```
 
-El instalador lee solamente objetos Git de esa revisión y escribe, previo
-consentimiento, en `~/.codex/AGENTS.md`, `~/.codex/agents/` y `~/.agents/skills/`. No toca
-la configuración global de permisos ni sobreescribe archivos diferentes. Repetir el
-mismo SHA con el mismo contenido no cambia nada. Si hay una guía previa o
-`AGENTS.override.md`, una skill del mismo nombre distinta, o un enlace
-simbólico de destino, para: no borres la configuración existente para forzarlo.
-Para una revisión posterior usa un entorno de prueba limpio o revisa
-manualmente qué fusionar. Nunca apuntes este piloto a un perfil ajeno.
-
-## Inicio explícito de cada tarea en Codex Cloud
+### Inicio explícito de cada tarea en Codex Cloud
 
 No des por hecho que la capa global aparezca en el contexto de la tarea. En
 el ensayo publicado, los archivos estaban presentes, pero ni las reglas
@@ -99,7 +109,8 @@ globales ni la skill se descubrieron de forma nativa al empezar. Tampoco se
 pudo invocar Start skill directamente. La comprobación manual sí pudo leer
 los archivos preparados, el SHA completo y las instrucciones del proyecto.
 
-Publica la configuración y abre una **tarea nueva**. Desde la raíz del
+Publica la configuración y abre una **tarea nueva**. Comprueba qué agentes
+expone la tarea antes de delegar. Desde la raíz del
 proyecto, ejecuta:
 
 ```sh
@@ -121,7 +132,7 @@ proyecto no basta. Ejecuta el primer arranque en el proyecto piloto y confirma
 el montaje antes de ampliar el uso. Una republicación del entorno no modifica
 las tareas existentes.
 
-## Frescura del repositorio del producto
+### Comprobar la revisión del producto en Cloud
 
 Verificar el pin del harness no verifica qué versión del producto tienes.
 Si la tarea no puede hacer `git fetch --all`, confirma desde el conector
@@ -133,11 +144,16 @@ confirmada o falta el commit debido, detente e informa antes de crear ramas
 o redactar o actualizar specs y planes. No se relajan controles de CI,
 seguridad o publicación.
 
-## Evolución y alcance
+## Actualizaciones y alcance
+
+**Local y Cloud.** Revisa el diff de la nueva revisión y verifica la instalación
+en un perfil limpio. Guarda el SHA anterior y su procedencia para poder volver
+a instalarlo.
+
+**Proyectos en Cloud.**
 
 - Actualiza el harness con un diff revisado. Cambia cada pin en una PR propia.
-  En un perfil de preparación aislado y limpio, instala el nuevo SHA revisado
-  y ejecuta la verificación explícita antes de republicar el entorno. No borres
+  Verifica el nuevo SHA en el entorno de preparación antes de republicarlo. No borres
   un perfil anterior para forzar la instalación. Conserva el SHA y la procedencia
   del pin anterior: para volver atrás, restaura ese pin mediante un cambio
   revisado, prepara otro perfil limpio con la copia anterior y vuelve a verificar
