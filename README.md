@@ -18,18 +18,22 @@ tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>
 |---|---|
 | Reglas compartidas y convenciones para trabajar en cada repositorio | [AGENTS.md](AGENTS.md) |
 | Guías de desarrollo con pruebas, diagnóstico, diseño, revisión, verificación y entrega de cambios | [skills/](skills/) |
-| Agentes de OpenCode y comando para iniciar un cambio | [agents/](agents/) y [commands/ship.md](commands/ship.md) |
+| Perfiles de los agentes | [OpenCode](agents/) · [Codex](codex/agents/) |
+| Comando `/ship` de OpenCode | [commands/ship.md](commands/ship.md) |
 | Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
 | Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
 | Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex Cloud](docs/codex-cloud.md) |
 
-### Los agentes de OpenCode
+### Agentes de OpenCode y Codex
+
+Puedes usar estos tres agentes en ambos clientes. OpenCode carga sus perfiles
+en Markdown y el adaptador de Codex instala sus equivalentes en TOML.
 
 | Agente | Qué hace |
 |---|---|
 | `developer` | Lleva un cambio de principio a fin: test antes que código, docs sincronizadas, verde al terminar. |
 | `reviewer` | Revisa un diff: bugs, tests que faltan, commits no atómicos, afirmaciones sin cifras detrás. **Solo lectura.** |
-| `janitor` | Limpia lo que deja una rama mergeada: worktree, rama local, rama remota y sesiones. **Borra**, así que primero informa. |
+| `janitor` | Tras integrar una rama, identifica las ramas y los worktrees que se pueden eliminar y pide confirmación antes de borrarlos. En OpenCode también puede limpiar las sesiones asociadas. |
 
 El flujo global define el método, no los comandos de tu proyecto: cada agente
 descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
