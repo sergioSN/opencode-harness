@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @linked docs/codex-cloud.md
+# @linked docs/codex.md
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

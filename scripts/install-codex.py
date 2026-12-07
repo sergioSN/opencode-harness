@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage a reviewed, pinned harness for Codex. See docs/codex-cloud.md."""
+"""Stage a reviewed, pinned harness for Codex. See docs/codex.md."""
 from argparse import ArgumentParser
 from pathlib import Path
 from subprocess import CalledProcessError, check_output
