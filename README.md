@@ -1,27 +1,51 @@
 # ai-de-harness
 
-El **arnés de desarrollo compartido** para OpenCode, OpenChamber y Codex Cloud.
-El repositorio y las rutas de OpenCode conservan el nombre técnico
-`opencode-harness` por compatibilidad.
+Este arnés reúne las reglas, las guías de trabajo y las herramientas que puedes
+reutilizar al desarrollar en varios proyectos. OpenCode carga la configuración
+compartida, OpenChamber ofrece una interfaz para trabajar con OpenCode y Codex
+Cloud puede instalar las reglas y guías desde una revisión fijada. El repositorio
+conserva el nombre técnico `opencode-harness` por compatibilidad.
 
-opencode lee sus ajustes de `~/.config/opencode/`, que es una caja negra: sin
-git, sin diff, sin forma de saber qué cambió ni cuándo. Aquí esa caja está
-abierta. Y no se copia nada: se **enlaza**, así que un cambio se ve al instante
-y no hay dos versiones que se desincronicen.
+## Cómo se trabaja con el arnés
+
+Para corregir un fallo, el agente lee el `AGENTS.md` del proyecto, identifica
+el comando de prueba, reproduce el síntoma y comprueba el arreglo. Las skills
+son guías para cada paso, desde el diagnóstico hasta la verificación. Para un
+cambio de mayor alcance, `ship-change` organiza la especificación, el plan, las
+tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>`.
 
 ## Qué contiene
 
-| Qué | Para qué |
+| Pieza | Dónde encontrarla |
 |---|---|
-| `opencode.jsonc` | plugins, skills y servidores MCP |
-| `AGENTS.md` | instrucciones globales |
-| `agents/` | tres agentes: `developer`, `reviewer`, `janitor` |
-| `skills/` | skills globales propias: flujo SDD, TDD, diagnóstico, diseño, review y verificación |
-| `commands/ship.md` | `/ship <feature>` |
-| `Makefile` | los lanzadores y el resto de targets |
-| `scripts/` | enlazar, comprobar, lanzar y actualizar |
+| Reglas compartidas y convenciones para trabajar en cada repositorio | [AGENTS.md](AGENTS.md) |
+| Guías de desarrollo con pruebas, diagnóstico, diseño, revisión, verificación y entrega de cambios | [skills/](skills/) |
+| Agentes de OpenCode y comando para iniciar un cambio | [agents/](agents/) y [commands/ship.md](commands/ship.md) |
+| Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
+| Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
+| Adaptador para instalar y verificar el arnés en Codex Cloud | [Guía de Codex Cloud](docs/codex-cloud.md) |
+
+### Los agentes de OpenCode
+
+| Agente | Qué hace |
+|---|---|
+| `developer` | Lleva un cambio de principio a fin: test antes que código, docs sincronizadas, verde al terminar. |
+| `reviewer` | Revisa un diff: bugs, tests que faltan, commits no atómicos, afirmaciones sin cifras detrás. **Solo lectura.** |
+| `janitor` | Limpia lo que deja una rama mergeada: worktree, rama local, rama remota y sesiones. **Borra**, así que primero informa. |
+
+El flujo global define el método, no los comandos de tu proyecto: cada agente
+descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
+ha sacado. Lo específico se queda en el `AGENTS.md` de cada repo, que es la
+fuente de verdad del proyecto.
 
 ## Instalar
+
+### OpenCode y OpenChamber
+
+OpenCode lee los ajustes de `~/.config/opencode/`. La instalación local enlaza esa configuración con los archivos versionados de este repositorio.
+
+Hace falta WSL, Linux o macOS; el binario de opencode **v2** en el `PATH`; y
+`make`, `git` y `node`.
 
 ```sh
 git clone https://github.com/sergioSN/opencode-harness.git
@@ -29,9 +53,6 @@ cd opencode-harness
 make setup    # enlaza la config, instala la CLI de codegraph, y comprueba
 make check    # el estado real, preguntando al propio opencode
 ```
-
-Hace falta WSL, Linux o macOS; el binario de opencode **v2** en el `PATH`; y
-`make`, `git` y `node`.
 
 Los lanzadores de OpenChamber necesitan además su UI web
 (`npm --prefix ~/.local i -g @openchamber/web`) y la Desktop instalada **en
@@ -42,7 +63,14 @@ Windows**. Sin nada de eso, la config y los agentes siguen funcionando.
 > entiende solo. Si vienes del repo anterior, `make setup` deja un symlink en la
 > ruta antigua y tus Makefiles siguen funcionando sin tocarlos.
 
-## Usarlo
+### Codex Cloud
+
+El [piloto para Codex Cloud](docs/codex-cloud.md) reutiliza el flujo y las
+skills comunes de este repo desde una revisión fijada. No modifica la
+configuración de OpenCode ni los lanzadores de OpenChamber. La prueba de
+instalación se puede ejecutar con `bash tests/test-codex-adapter.sh`.
+
+## Uso de los lanzadores
 
 ```sh
 make opencode            PROJECT=...   # el TUI
@@ -53,10 +81,13 @@ make stop                               # para los dos servidores
 make status                             # qué hay en marcha
 ```
 
-Los seis necesitan `PROJECT=`: «el directorio actual» sería este repo, que no es
-un proyecto de opencode, así que no se adivina. También funcionan desde el
-Makefile de cada proyecto, si los tiene. `desktop` y `web` son alias de los dos
-de OpenChamber.
+Los cuatro lanzadores y los alias `desktop` y `web` necesitan `PROJECT=` para
+identificar el proyecto. Puedes consultar los servicios con `make status` y
+detenerlos con `make stop` desde el directorio del arnés.
+
+**`opencode-web` te imprime una contraseña.** `opencode serve` arranca
+autenticado y su API responde `401` sin ella, así que el target la captura del
+log y te la enseña. Sin eso tendrías una web en blanco sin explicación.
 
 ### Sincronizar copias de sesiones WSL/Windows
 
@@ -99,30 +130,6 @@ El servicio WSL se lee desde
 del perfil Windows. No envía sesiones a RuleSync ni a ningún servicio externo.
 Requiere Python 3, interop WSL, PowerShell de Windows, `wslpath` y ambos servicios
 de OpenCode disponibles.
-
-**`opencode-web` te imprime una contraseña.** `opencode serve` arranca
-autenticado y su API responde `401` sin ella, así que el target la captura del
-log y te la enseña. Sin eso tendrías una web en blanco sin explicación.
-
-## Los agentes
-
-| Agente | Qué hace |
-|---|---|
-| `developer` | Lleva un cambio de principio a fin: test antes que código, docs sincronizadas, verde al terminar. |
-| `reviewer` | Revisa un diff: bugs, tests que faltan, commits no atómicos, afirmaciones sin cifras detrás. **Solo lectura.** |
-| `janitor` | Limpia lo que deja una rama mergeada: worktree, rama local, rama remota y sesiones. **Borra**, así que primero informa. |
-
-El flujo global define el método, no los comandos de tu proyecto: cada agente
-descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
-ha sacado. Lo específico se queda en el `AGENTS.md` de cada repo, que es la
-fuente de verdad del proyecto.
-
-## Codex Cloud
-
-El [piloto para Codex Cloud](docs/codex-cloud.md) reutiliza el flujo y las
-skills comunes de este repo desde una revisión fijada. No modifica la
-configuración de OpenCode ni los lanzadores de OpenChamber. La prueba de
-instalación se puede ejecutar con `bash tests/test-codex-adapter.sh`.
 
 ## Skills opcionales para otros proyectos
 
