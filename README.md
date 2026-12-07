@@ -23,7 +23,7 @@ En Codex local puedes pedir «Usa la skill `ship-change` para este cambio».
 | Comando `/ship` de OpenCode | [commands/ship.md](commands/ship.md) |
 | Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
 | Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
-| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex local y Codex Cloud](docs/codex-cloud.md) |
+| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex local y Codex Cloud](docs/codex.md) |
 
 ### Agentes de OpenCode y Codex
 
@@ -72,8 +72,8 @@ El adaptador instala las reglas comunes, seis skills y los perfiles TOML de
 `developer`, `reviewer` y `janitor`. En el cliente local, pide por ejemplo
 que delegue la revisión del diff a `reviewer`.
 
-- **Codex local.** Instala el arnés desde una revisión fijada y abre una sesión nueva. [Instalación en Codex local](docs/codex-cloud.md#instalación-en-codex-local).
-- **Codex Cloud.** Prepara el entorno con la revisión que fija el proyecto y verifica la instalación al iniciar la tarea. [Guía para proyectos en Cloud](docs/codex-cloud.md#contrato-de-un-proyecto).
+- **Codex local.** Instala el arnés desde una revisión fijada y abre una sesión nueva. [Instalación en Codex local](docs/codex.md#instalación-en-codex-local).
+- **Codex Cloud.** Prepara el entorno con la revisión que fija el proyecto y verifica la instalación al iniciar la tarea. [Guía para proyectos en Cloud](docs/codex.md#contrato-de-un-proyecto).
 
 ## Uso de los lanzadores de OpenCode y OpenChamber
 
@@ -161,7 +161,7 @@ disponibles.
 Si falta una skill o un agente, comprueba los archivos instalados con
 `--verify` según la guía de tu entorno. En Codex local, abre una sesión
 nueva tras instalar los perfiles. En Cloud, comprueba qué agentes expone la
-tarea y sigue el [inicio explícito de cada tarea](docs/codex-cloud.md#inicio-explícito-de-cada-tarea-en-codex-cloud)
+tarea y sigue el [inicio explícito de cada tarea](docs/codex.md#inicio-explícito-de-cada-tarea-en-codex-cloud)
 si el catálogo omite una skill.
 
 ### OpenCode y OpenChamber
