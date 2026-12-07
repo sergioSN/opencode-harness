@@ -8,10 +8,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 repo="$tmp/harness"
 mkdir -p "$repo/scripts" "$tmp/home" "$tmp/collision/.agents/skills/tdd"
 cp "$root/AGENTS.md" "$repo/"
-cp -R "$root/skills" "$repo/"
+cp -R "$root/codex" "$root/skills" "$repo/"
 cp "$root/scripts/install-codex.py" "$repo/scripts/"
 git -C "$repo" init -q
-git -C "$repo" add AGENTS.md skills scripts/install-codex.py
+git -C "$repo" add AGENTS.md codex skills scripts/install-codex.py
 git -C "$repo" -c user.name=Harness -c user.email=fixture@example.invalid commit -qm fixture
 rev="$(git -C "$repo" rev-parse HEAD)"
 installer="$repo/scripts/install-codex.py"
@@ -25,6 +25,14 @@ grep -q 'Un commit, un cambio lógico' "$guide"
 ! grep -q 'PowerShell' "$guide"
 diff -q "$repo/skills/ship-change/references/brief.md" "$tmp/home/.agents/skills/ship-change/references/brief.md"
 test "$(find "$tmp/home/.agents/skills" -name SKILL.md | wc -l)" -eq 6
+for role in reviewer developer janitor; do
+    cmp "$repo/codex/agents/$role.toml" "$tmp/home/.codex/agents/$role.toml"
+done
+mkdir -p "$tmp/custom/.codex/agents"
+echo personal > "$tmp/custom/.codex/agents/reviewer.toml"
+if python3 "$installer" --revision "$rev" --home "$tmp/custom" --apply; then exit 1; fi
+grep -qx personal "$tmp/custom/.codex/agents/reviewer.toml"
+test ! -e "$tmp/custom/.codex/AGENTS.md"
 python3 "$installer" --revision "$rev" --home "$tmp/home" --apply | grep -q '0 por instalar'
 if python3 "$installer" --revision "$(printf '%040d' 0)" --home "$tmp/home" --apply; then exit 1; fi
 
@@ -48,7 +56,7 @@ if python3 "$installer" --project "$tmp/project" --home "$tmp/pinned-home" --ver
 test ! -e "$tmp/pinned-home/.codex"
 python3 "$installer" --project "$tmp/project" --home "$tmp/pinned-home" --apply | grep -q '^Aplicado:'
 verification="$(python3 "$installer" --project "$tmp/project" --home "$tmp/pinned-home" --verify)"
-grep -Fq "Verificado: $rev; 14 ficheros gestionados." <<< "$verification"
+grep -Fq "Verificado: $rev; 17 ficheros gestionados." <<< "$verification"
 grep -Fq "Reglas del proyecto: $tmp/project/AGENTS.md" <<< "$verification"
 if python3 "$installer" --project "$tmp/project" --revision "$(printf '%040d' 0)" --home "$tmp/pinned-home" --verify; then exit 1; fi
 printf 'drift\n' >> "$tmp/pinned-home/.agents/skills/tdd/SKILL.md"
