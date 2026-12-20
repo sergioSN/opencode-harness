@@ -202,9 +202,10 @@ un enlace que contradice el manifiesto, resuelve la discrepancia primero.
 
 ### Ensayar en una copia limpia
 
-Elige una carpeta nueva fuera de los dos repositorios. El parche puede incluir
-líneas cercanas de las instrucciones del proyecto. Mantén privado el ensayo.
-Los archivos afectados deben estar versionados y sin cambios pendientes.
+Elige una carpeta nueva fuera de los dos repositorios y de los perfiles.
+Mantén privado el ensayo, porque el parche puede incluir instrucciones del
+proyecto. Tanto el manifiesto como `AGENTS.md` deben estar versionados y sin
+cambios pendientes.
 
 ```sh
 ENSAYO="$(mktemp -d)/ensayo"

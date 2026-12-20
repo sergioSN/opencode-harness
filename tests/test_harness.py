@@ -1,5 +1,6 @@
 """Exercise the public harness commands against disposable Git repositories."""
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -35,6 +36,8 @@ class HarnessTests(unittest.TestCase):
         self.repo.mkdir()
         self.project.mkdir()
         self.home.mkdir()
+        self.env = {**os.environ, "HOME": str(self.home),
+                    "OPENCODE_CONFIG_DIR": str(self.home / "custom-opencode")}
         self.lock = self.project / ".harness-lock.json"
         self.rules = self.project / "AGENTS.md"
         git(self.repo, "init", "-q")
@@ -69,7 +72,7 @@ class HarnessTests(unittest.TestCase):
     def cli(self, *args, script="harness.py", expected=0):
         result = subprocess.run(
             [sys.executable, self.repo / "scripts" / script, *args],
-            cwd=self.project, capture_output=True, text=True,
+            cwd=self.project, capture_output=True, text=True, env=self.env,
         )
         output = result.stdout + result.stderr
         self.assertNotIn("Traceback", output)
@@ -129,6 +132,7 @@ class HarnessTests(unittest.TestCase):
         self.update("--prepare", kit)
         self.assertEqual(snapshot(self.project), before)
         self.assertEqual(snapshot(self.home), initial)
+        self.cli("doctor", "--project", ".")
         patch = kit / "project.patch"
         git(self.project, "apply", "--check", patch)
         git(self.project, "apply", patch)
@@ -167,6 +171,24 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(snapshot(self.base), before)
             self.assertFalse(kit.exists())
 
+    def test_prepare_checks_the_guide_even_if_a_local_edit_removed_its_url(self):
+        self.legacy_project()
+        kit = self.base / "candidate"
+        self.rules.write_text("Use the lock only.\n")
+        for staged in (False, True):
+            if staged:
+                git(self.project, "add", "AGENTS.md")
+            self.assertIn("cambios locales", self.update("--prepare", kit, expected=1))
+            self.assertFalse(kit.exists())
+
+    def test_prepare_requires_git_to_check_both_inputs_for_edits(self):
+        self.legacy_project()
+        kit = self.base / "candidate"
+        git(self.project, "update-index", "--assume-unchanged", "AGENTS.md")
+        self.rules.write_text("Use the lock only.\n")
+        self.assertIn("AGENTS.md", self.update("--prepare", kit, expected=1))
+        self.assertFalse(kit.exists())
+
     def test_prepare_rejects_occupied_or_nested_destinations(self):
         self.legacy_project()
         redirect = self.base / "redirect"
@@ -184,12 +206,23 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(dangling.is_symlink())
         self.assertTrue(empty.is_dir())
 
+    def test_prepare_cannot_nest_its_files_inside_an_existing_profile(self):
+        self.legacy_project()
+        self.env["CODEX_HOME"] = str(self.home / "custom-codex")
+        for config in (".agents/skills/verification", ".codex/agents", ".config/opencode",
+                       "custom-opencode/skills", "custom-codex/agents"):
+            directory = self.home / config
+            directory.mkdir(parents=True)
+            kit = directory / "candidate"
+            self.update("--prepare", kit, expected=1)
+            self.assertFalse(kit.exists())
+
     def test_concurrent_preparations_publish_only_one_complete_bundle(self):
         self.legacy_project()
         kit = self.base / "candidate"
         command = [sys.executable, self.repo / "scripts/harness.py",
                    "update", "--project", ".", "--to", self.new, "--prepare", kit]
-        processes = [subprocess.Popen(command, cwd=self.project, stdout=subprocess.PIPE,
+        processes = [subprocess.Popen(command, cwd=self.project, env=self.env, stdout=subprocess.PIPE,
                                       stderr=subprocess.PIPE) for _ in range(2)]
         for proc in processes:
             stdout, stderr = proc.communicate(timeout=20)

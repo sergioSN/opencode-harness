@@ -136,26 +136,43 @@ def project_patch(changes):
     return "".join(lines).encode("utf-8")
 
 
-def check_patch_base(project, changes):
+def check_patch_base(project):
+    # A local edit can hide a guide URL even when the diff would only touch the lock.
+    inputs = (LOCK_NAME, "AGENTS.md")
     repo = ("--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(project))
     try:
         top = git(*repo, "rev-parse", "--show-toplevel").decode().rstrip("\n")
         if Path(top).resolve() != project:
             raise ValueError("--project debe ser la raíz del repositorio Git")
-        git(*repo, "ls-files", "--error-unmatch", "--", *changes)
+        tracked = git(*repo, "ls-files", "-v", "--error-unmatch", "--", *inputs)
     except CalledProcessError:
         raise ValueError("prepara el parche en un proyecto Git con los archivos versionados") from None
-    if git(*repo, "status", "--porcelain", "--", *changes):
-        raise ValueError("hay cambios locales en los archivos del parche. Usa una copia limpia")
+    # Only ordinary tracked files, excluding skip-worktree and assume-unchanged.
+    if set(tracked.decode().splitlines()) != {f"H {name}" for name in inputs}:
+        raise ValueError(f"Git debe comprobar los cambios de {LOCK_NAME} y AGENTS.md")
+    if git(*repo, "status", "--porcelain", "--", *inputs):
+        raise ValueError(f"hay cambios locales en {LOCK_NAME} o AGENTS.md. Usa una copia limpia")
 
 
-def prepare(project, destination, changes, files):
+def new_destination(project, destination):
     destination = destination.parent.resolve(strict=True) / destination.name
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"el destino ya existe: {destination}")
     if project in destination.parents or ROOT in destination.parents:
         raise ValueError("elige un destino fuera del proyecto y del arnés")
-    check_patch_base(project, changes)
+    configs = {Path(os.environ[key]).resolve() for key in ("OPENCODE_CONFIG_DIR", "CODEX_HOME")
+               if os.environ.get(key)}
+    for path in (destination, *destination.parents):
+        if (path.name in (".codex", ".agents", ".git")
+                or path.parts[-2:] == (".config", "opencode")
+                or path in configs):
+            raise ValueError(f"elige un destino fuera de {path}")
+    return destination
+
+
+def prepare(project, destination, changes, files):
+    destination = new_destination(project, destination)
+    check_patch_base(project)
     with TemporaryDirectory(dir=destination.parent) as tmp:
         bundle = Path(tmp) / "bundle"
         bundle.mkdir(mode=0o700)
