@@ -9,9 +9,9 @@ repo="$tmp/harness"
 mkdir -p "$repo/scripts" "$tmp/home" "$tmp/collision/.agents/skills/tdd"
 cp "$root/AGENTS.md" "$repo/"
 cp -R "$root/codex" "$root/skills" "$repo/"
-cp "$root/scripts/install-codex.py" "$repo/scripts/"
+cp "$root/scripts/install-codex.py" "$root/scripts/harness_profile.py" "$repo/scripts/"
 git -C "$repo" init -q
-git -C "$repo" add AGENTS.md codex skills scripts/install-codex.py
+git -C "$repo" add AGENTS.md codex skills scripts/install-codex.py scripts/harness_profile.py
 git -C "$repo" -c user.name=Harness -c user.email=fixture@example.invalid commit -qm fixture
 rev="$(git -C "$repo" rev-parse HEAD)"
 installer="$repo/scripts/install-codex.py"

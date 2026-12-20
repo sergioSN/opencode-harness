@@ -144,6 +144,40 @@ confirmada o falta el commit debido, detente e informa antes de crear ramas
 o redactar o actualizar specs y planes. No se relajan controles de CI,
 seguridad o publicación.
 
+## Diagnóstico por proyecto
+
+En local y en Cloud, ejecuta `doctor` desde una copia revisada del arnés que
+contenga los objetos Git de la revisión del proyecto. La herramienta puede
+estar en un commit posterior, incluso si el proyecto aún usa la versión de
+seis skills sin perfiles TOML. El instalador sigue exigiendo el SHA exacto.
+
+```sh
+python3 scripts/harness.py doctor --project "$PROYECTO"
+# Para una instalación local sin manifiesto
+python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
+```
+
+- `--home` es la carpeta que contiene `.codex/` y `.agents/`. Por defecto
+  se usa el directorio personal. El diagnóstico compara los archivos completos
+  y comprueba los enlaces a la guía de Codex en el `AGENTS.md` del proyecto.
+  Basta con remitir al manifiesto si prefieres evitar repetir el SHA.
+- Añade `--require node --require npm` si son los ejecutables que exige el
+  proyecto. Se comprueba su presencia en el PATH sin ejecutarlos. Verifica
+  por separado las versiones, las dependencias y las pruebas del proyecto.
+- El catálogo queda pendiente hasta que aportes lo que muestra la sesión con
+  `--visible-skills` y `--visible-agents`, cada lista separada por comas.
+  Una lista vacía se indica con `""`. Si falta una skill, abre la ruta que
+  indica el informe. Lee las reglas del proyecto, las comunes y, para cambios
+  de alcance, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
+  en el cliente antes de delegar.
+
+El código de salida es cero si pasan las comprobaciones solicitadas. Una lista
+aportada sólo confirma nombres. La verificación en disco tampoco demuestra
+que el cliente haya leído las reglas. Para comprobar los cinco enlaces y los
+recursos comunes de OpenCode, añade `--client opencode`. Se respeta
+`OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
+`$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
+
 ## Actualizaciones y alcance
 
 **Local y Cloud.** Revisa el diff de la nueva revisión y verifica la instalación
