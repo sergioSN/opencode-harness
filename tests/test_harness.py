@@ -217,6 +217,21 @@ class HarnessTests(unittest.TestCase):
             self.update("--prepare", kit, expected=1)
             self.assertFalse(kit.exists())
 
+    def test_git_whitespace_settings_cannot_strip_a_markdown_line_break(self):
+        self.legacy_project()
+        original = self.rules.read_bytes().replace(b")\r\n", b")  \r\n")
+        self.rules.write_bytes(original)
+        git(self.project, "add", "AGENTS.md")
+        git(self.project, "commit", "-qm", "keep Markdown hard break")
+        git(self.project, "config", "apply.whitespace", "error-all")
+        kit = self.base / "candidate"
+        self.update("--prepare", kit)
+        git(self.project, "config", "apply.whitespace", "fix")
+        git(self.project, "apply", "--whitespace=nowarn", kit / "project.patch")
+        self.assertIn(b")  \r\n", self.rules.read_bytes())
+        git(self.project, "apply", "--whitespace=nowarn", "-R", kit / "project.patch")
+        self.assertEqual(self.rules.read_bytes(), original)
+
     def test_concurrent_preparations_publish_only_one_complete_bundle(self):
         self.legacy_project()
         kit = self.base / "candidate"

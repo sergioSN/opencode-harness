@@ -178,7 +178,7 @@ def prepare(project, destination, changes, files):
         bundle.mkdir(mode=0o700)
         patch = bundle / "project.patch"
         patch.write_bytes(project_patch(changes))
-        git("-C", str(project), "apply", "--check", str(patch))
+        git("-C", str(project), "apply", "--whitespace=nowarn", "--check", str(patch))
         profile = bundle / "profile"
         expected = {profile / rel: data for rel, data in files.items()}
         write_files(expected)

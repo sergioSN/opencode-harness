@@ -205,13 +205,14 @@ un enlace que contradice el manifiesto, resuelve la discrepancia primero.
 Elige una carpeta nueva fuera de los dos repositorios y de los perfiles.
 Mantén privado el ensayo, porque el parche puede incluir instrucciones del
 proyecto. Tanto el manifiesto como `AGENTS.md` deben estar versionados y sin
-cambios pendientes.
+cambios pendientes. La opción `--whitespace=nowarn` evita que la configuración
+de Git elimine espacios de Markdown al aplicar o revertir el parche.
 
 ```sh
 ENSAYO="$(mktemp -d)/ensayo"
 python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA" --prepare "$ENSAYO"
 cat "$ENSAYO/project.patch"
-git -C "$PROYECTO" apply --check "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply --whitespace=nowarn --check "$ENSAYO/project.patch"
 ```
 
 `--prepare` crea el parche y verifica un perfil independiente con los datos
@@ -220,7 +221,7 @@ OpenCode quedan intactos. Si ya está fijada la revisión solicitada, no se
 genera nada. Tras revisar el parche, aplícalo en la copia de prueba.
 
 ```sh
-git -C "$PROYECTO" apply "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply --whitespace=nowarn "$ENSAYO/project.patch"
 python3 scripts/harness.py doctor --project "$PROYECTO" --home "$ENSAYO/profile"
 ```
 
@@ -228,8 +229,8 @@ Ejecuta los controles propios del proyecto. Para deshacer el ensayo antes de
 integrarlo, revierte sólo el parche revisado y verifica el perfil original.
 
 ```sh
-git -C "$PROYECTO" apply -R --check "$ENSAYO/project.patch"
-git -C "$PROYECTO" apply -R "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply --whitespace=nowarn -R --check "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply --whitespace=nowarn -R "$ENSAYO/project.patch"
 python3 scripts/harness.py doctor --project "$PROYECTO"
 ```
 
