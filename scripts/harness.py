@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Diagnóstico del arnés de un proyecto. Guía en docs/codex.md."""
+"""Diagnóstico y actualización asistida del arnés. Guía en docs/codex.md."""
 from argparse import ArgumentParser
+from difflib import unified_diff
+from io import StringIO
 import os
 from pathlib import Path
 import shutil
 from subprocess import CalledProcessError
 import sys
+from tempfile import TemporaryDirectory
 
 sys.dont_write_bytecode = True
 from harness_profile import (
-    AGENTS, SKILLS, check_commit, check_guide, codex_roles, git, managed_files,
-    profile_revision, read_files, resolve_revision, skill_files, verify_profile,
+    AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide, codex_roles,
+    git, guide_url, managed_files, manifest_revision, profile_revision, read_files,
+    resolve_revision, skill_files, verify_profile, write_files,
 )
 
 
@@ -103,6 +107,97 @@ def doctor(args):
         raise ValueError("\n".join(issues))
 
 
+def project_changes(project, current, target):
+    policy = check_guide(project, current)
+    if current == target:
+        return {}
+    lock = (project / LOCK_NAME).read_bytes().decode("utf-8")
+    updated = lock.replace(current, target)
+    if lock.count(current) != 1 or manifest_revision(updated) != target:
+        raise ValueError(f"{LOCK_NAME} debe contener el SHA literal una sola vez")
+    changes = {LOCK_NAME: (lock, updated)}
+    print(f"{LOCK_NAME}\n- {current}\n+ {target}")
+    if GUIDE_LINK.search(policy):
+        url = guide_url(target)
+        changes["AGENTS.md"] = (policy, GUIDE_LINK.sub(url, policy))
+        print(f"AGENTS.md\n- {guide_url(current)}\n+ {url}")
+    return changes
+
+
+def project_patch(changes):
+    lines = []
+    for name, (old, new) in changes.items():
+        diff = unified_diff(StringIO(old).readlines(), StringIO(new).readlines(),
+                            fromfile=f"a/{name}", tofile=f"b/{name}")
+        for line in diff:
+            lines.append(line)
+            if not line.endswith("\n"):
+                lines.append("\n\\ No newline at end of file\n")
+    return "".join(lines).encode("utf-8")
+
+
+def check_patch_base(project, changes):
+    repo = ("--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(project))
+    try:
+        top = git(*repo, "rev-parse", "--show-toplevel").decode().rstrip("\n")
+        if Path(top).resolve() != project:
+            raise ValueError("--project debe ser la raíz del repositorio Git")
+        git(*repo, "ls-files", "--error-unmatch", "--", *changes)
+    except CalledProcessError:
+        raise ValueError("prepara el parche en un proyecto Git con los archivos versionados") from None
+    if git(*repo, "status", "--porcelain", "--", *changes):
+        raise ValueError("hay cambios locales en los archivos del parche. Usa una copia limpia")
+
+
+def prepare(project, destination, changes, files):
+    destination = destination.parent.resolve(strict=True) / destination.name
+    if destination.exists() or destination.is_symlink():
+        raise ValueError(f"el destino ya existe: {destination}")
+    if project in destination.parents or ROOT in destination.parents:
+        raise ValueError("elige un destino fuera del proyecto y del arnés")
+    check_patch_base(project, changes)
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        bundle = Path(tmp) / "bundle"
+        bundle.mkdir(mode=0o700)
+        patch = bundle / "project.patch"
+        patch.write_bytes(project_patch(changes))
+        git("-C", str(project), "apply", "--check", str(patch))
+        profile = bundle / "profile"
+        expected = {profile / rel: data for rel, data in files.items()}
+        write_files(expected)
+        count = verify_profile(profile, expected)
+        bundle.rename(destination)
+    print(f"Perfil de prueba verificado: {destination / 'profile'} ({count} ficheros)")
+    print(f"Revisa el parche antes de aplicarlo: {destination / 'project.patch'}")
+
+
+def show_profile_changes(old, new):
+    print(f"Perfil de Codex gestionado: {len(old)} → {len(new)} ficheros")
+    for path in sorted(old.keys() | new.keys()):
+        if old.get(path) == new.get(path):
+            continue
+        flag = "+" if path not in old else "-" if path not in new else "~"
+        print(f"{flag} {path}")
+
+
+def update(args):
+    project = args.project.resolve(strict=True)
+    current = resolve_revision(project)
+    check_commit(current)
+    check_commit(args.to)
+    files = managed_files(args.to, Path())
+    changes = project_changes(project, current, args.to)
+    if not changes:
+        print(f"El proyecto ya fija {current}. Sin cambios.")
+        return
+    show_profile_changes(managed_files(current, Path()), files)
+    if args.prepare is None:
+        print("Previsualización. Usa --prepare con un directorio nuevo para ensayar el cambio.")
+    else:
+        prepare(project, args.prepare, changes, files)
+    print("El proyecto y el perfil actual se conservan.")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -115,9 +210,16 @@ def main():
                        help="localizar un ejecutable del proyecto (repetible)")
     check.add_argument("--visible-skills", help="skills observadas en la sesión, separadas por comas")
     check.add_argument("--visible-agents", help="agentes observados en la sesión, separados por comas")
+    check.set_defaults(run=doctor)
+    change = commands.add_parser("update", help="previsualizar el cambio de revisión")
+    change.add_argument("--project", type=Path, required=True, help="raíz del proyecto")
+    change.add_argument("--to", required=True, metavar="SHA", help="commit revisado de destino")
+    change.add_argument("--prepare", type=Path, metavar="DIR",
+                        help="crear un perfil de prueba y un parche en un directorio nuevo")
+    change.set_defaults(run=update)
     args = parser.parse_args()
     try:
-        doctor(args)
+        args.run(args)
     except (CalledProcessError, OSError, ValueError, RuntimeError) as error:
         sys.exit(f"Error: {error}")
 

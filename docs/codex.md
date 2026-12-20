@@ -180,19 +180,69 @@ recursos comunes de OpenCode, añade `--client opencode`. Se respeta
 
 ## Actualizaciones y alcance
 
-**Local y Cloud.** Revisa el diff de la nueva revisión y verifica la instalación
-en un perfil limpio. Guarda el SHA anterior y su procedencia para poder volver
-a instalarlo.
+### Actualización asistida
 
-**Proyectos en Cloud.**
+En local y en Cloud, trabaja con una copia Git del proyecto por vez. Mantén
+el perfil actual y guarda su SHA y procedencia. Desde una copia revisada del
+arnés que contenga ambos commits, asigna a `PROYECTO` la ruta de la copia
+del proyecto y a `NUEVA` el SHA completo de destino. Revisa antes el diff
+entre el commit del manifiesto y el de destino.
 
-- Actualiza el harness con un diff revisado. Cambia cada pin en una PR propia.
-  Verifica el nuevo SHA en el entorno de preparación antes de republicarlo. No borres
-  un perfil anterior para forzar la instalación. Conserva el SHA y la procedencia
-  del pin anterior: para volver atrás, restaura ese pin mediante un cambio
-  revisado, prepara otro perfil limpio con la copia anterior y vuelve a verificar
-  y republicar. Las tareas existentes conservan su propio estado. No actualices
-  a la última rama de forma automática.
+```sh
+python3 scripts/harness.py doctor --project "$PROYECTO"
+python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA"
+```
+
+La vista previa compara los archivos gestionados en ambos commits. `+`
+indica altas, `-` bajas y `~` cambios. El parche sólo sustituye el SHA de
+`.harness-lock.json` y los enlaces a la guía de Codex que duplican el pin en
+`AGENTS.md`. Al cambiar entre `docs/codex-cloud.md` y `docs/codex.md` conserva
+los fragmentos `#…`. Comprueba que las secciones siguen existiendo. Si ya hay
+un enlace que contradice el manifiesto, resuelve la discrepancia primero.
+
+### Ensayar en una copia limpia
+
+Elige una carpeta nueva fuera de los dos repositorios. El parche puede incluir
+líneas cercanas de las instrucciones del proyecto. Mantén privado el ensayo.
+Los archivos afectados deben estar versionados y sin cambios pendientes.
+
+```sh
+ENSAYO="$(mktemp -d)/ensayo"
+python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA" --prepare "$ENSAYO"
+cat "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply --check "$ENSAYO/project.patch"
+```
+
+`--prepare` crea el parche y verifica un perfil independiente con los datos
+del commit de destino. El proyecto, el perfil activo y los enlaces de
+OpenCode quedan intactos. Si ya está fijada la revisión solicitada, no se
+genera nada. Tras revisar el parche, aplícalo en la copia de prueba.
+
+```sh
+git -C "$PROYECTO" apply "$ENSAYO/project.patch"
+python3 scripts/harness.py doctor --project "$PROYECTO" --home "$ENSAYO/profile"
+```
+
+Ejecuta los controles propios del proyecto. Para deshacer el ensayo antes de
+integrarlo, revierte sólo el parche revisado y verifica el perfil original.
+
+```sh
+git -C "$PROYECTO" apply -R --check "$ENSAYO/project.patch"
+git -C "$PROYECTO" apply -R "$ENSAYO/project.patch"
+python3 scripts/harness.py doctor --project "$PROYECTO"
+```
+
+### Adoptar el cambio
+
+Con el ensayo en verde, lleva el cambio de pin a una PR propia del proyecto.
+Prepara un perfil limpio con el checkout en el SHA exacto y verifica la
+instalación antes de usarlo. En local, abre una sesión nueva. En Cloud,
+verifica antes de republicar el entorno y comprueba el arranque en una tarea
+nueva. Las tareas existentes conservan su estado. Para volver atrás después
+de integrar, repite el proceso indicando el SHA anterior como destino.
+
+### Límites
+
 - Incorpora primero proyectos activos y con autorización. No reactives proyectos
   archivados o antiguos ni cambies sus automatizaciones para desplegar el arnés.
 - Para explorar el catálogo de Matt Pocock, revisa contenido y licencia, fija

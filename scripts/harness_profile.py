@@ -74,10 +74,11 @@ def resolve_revision(project, revision=None):
 
 
 def guide_url(revision):
-    paths = git("ls-tree", "--name-only", revision, "--", "docs/codex.md", "docs/codex-cloud.md")
-    if len(paths.splitlines()) != 1:
+    names = ("docs/codex.md", "docs/codex-cloud.md")
+    paths = [path.as_posix() for path in read_files(revision, *names)]
+    if len(paths) != 1 or paths[0] not in names:
         raise ValueError(f"guía de Codex ausente o ambigua en {revision}")
-    return f"{SOURCE}/blob/{revision}/{paths.decode().strip()}"
+    return f"{SOURCE}/blob/{revision}/{paths[0]}"
 
 
 def check_guide(project, revision):

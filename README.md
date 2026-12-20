@@ -75,7 +75,7 @@ que delegue la revisión del diff a `reviewer`.
 - **Codex local.** Instala el arnés desde una revisión fijada y abre una sesión nueva. [Instalación en Codex local](docs/codex.md#instalación-en-codex-local).
 - **Codex Cloud.** Prepara el entorno con la revisión que fija el proyecto y verifica la instalación al iniciar la tarea. [Guía para proyectos en Cloud](docs/codex.md#contrato-de-un-proyecto).
 
-## Comprobar el arnés de un proyecto
+## Comprobar y actualizar el arnés de un proyecto
 
 Desde este repositorio, indica la raíz del proyecto que contiene
 `.harness-lock.json`. En el ejemplo, el proyecto también necesita Node.
@@ -89,6 +89,17 @@ El primer comando comprueba Codex local o Cloud. El segundo revisa los
 enlaces y los archivos de OpenCode sin consultar ni reiniciar su servicio.
 Ambos comparan el perfil con la revisión del proyecto sin escribir ni
 descargar nada. Consulta [cómo comprobar el catálogo y localizar las reglas](docs/codex.md#diagnóstico-por-proyecto).
+
+Para revisar el paso de un proyecto a otro commit, indica su SHA completo.
+
+```sh
+python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA"
+```
+
+La vista previa muestra el cambio de revisión, los enlaces que habría que
+ajustar y las diferencias entre perfiles de Codex. Sigue la
+[actualización asistida](docs/codex.md#actualización-asistida) para preparar
+un parche reversible y un perfil de prueba sin tocar el que usas a diario.
 
 ## Uso de los lanzadores de OpenCode y OpenChamber
 
