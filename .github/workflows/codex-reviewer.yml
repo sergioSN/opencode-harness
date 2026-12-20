@@ -3,11 +3,21 @@ on:
   pull_request:
     paths:
       - 'codex/agents/**'
+      - 'scripts/harness.py'
       - 'scripts/install-codex.py'
+      - 'scripts/harness_profile.py'
+      - 'tests/test_harness.py'
+      - 'tests/test-codex-adapter.sh'
       - '.github/workflows/codex-reviewer.yml'
 permissions:
   contents: read
 jobs:
+  harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B tests/test_harness.py
+      - run: bash tests/test-codex-adapter.sh
   reviewer:
     runs-on: ubuntu-latest
     steps:
