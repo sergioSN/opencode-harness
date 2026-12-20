@@ -217,6 +217,18 @@ class HarnessTests(unittest.TestCase):
             self.update("--prepare", kit, expected=1)
             self.assertFalse(kit.exists())
 
+    def test_prepare_protects_opencode_links_to_a_different_checkout(self):
+        self.legacy_project()
+        for root in (self.home / ".config/opencode", Path(self.env["OPENCODE_CONFIG_DIR"])):
+            root.mkdir(parents=True)
+            for name in ("skills", "agents", "commands"):
+                resources = self.base / "other" / root.name / name
+                resources.mkdir(parents=True)
+                (root / name).symlink_to(resources, target_is_directory=True)
+                for destination in (root / name / "trial", resources / "trial"):
+                    self.update("--prepare", destination, expected=1)
+                    self.assertFalse(destination.exists())
+
     def test_git_whitespace_settings_cannot_strip_a_markdown_line_break(self):
         self.legacy_project()
         original = self.rules.read_bytes().replace(b")\r\n", b")  \r\n")

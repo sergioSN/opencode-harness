@@ -154,14 +154,27 @@ def check_patch_base(project):
         raise ValueError(f"hay cambios locales en {LOCK_NAME} o AGENTS.md. Usa una copia limpia")
 
 
+def profile_roots():
+    home = Path.home()
+    opencode = {home / ".config/opencode"}
+    if os.environ.get("OPENCODE_CONFIG_DIR"):
+        opencode.add(Path(os.environ["OPENCODE_CONFIG_DIR"]))
+    configs = {home / ".agents", home / ".codex", *opencode}
+    if os.environ.get("CODEX_HOME"):
+        configs.add(Path(os.environ["CODEX_HOME"]))
+    # link.sh can point to another checkout, distinct from the tool's ROOT.
+    for config in opencode:
+        configs.update(config / name for name in ("skills", "agents", "commands"))
+    return {path.resolve() for path in configs}
+
+
 def new_destination(project, destination):
     destination = destination.parent.resolve(strict=True) / destination.name
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"el destino ya existe: {destination}")
     if project in destination.parents or ROOT in destination.parents:
         raise ValueError("elige un destino fuera del proyecto y del arnés")
-    configs = {Path(os.environ[key]).resolve() for key in ("OPENCODE_CONFIG_DIR", "CODEX_HOME")
-               if os.environ.get(key)}
+    configs = profile_roots()
     for path in (destination, *destination.parents):
         if (path.name in (".codex", ".agents", ".git")
                 or path.parts[-2:] == (".config", "opencode")
