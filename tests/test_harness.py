@@ -181,6 +181,11 @@ class HarnessTests(unittest.TestCase):
         report = self.doctor("--client", "opencode")
         self.assertIn(str(config / "skills/ship-change/SKILL.md"), report)
         self.assertIn("reviewer", report)
+        default = self.repo / "agents/build.md"
+        original = default.read_bytes()
+        default.write_text("edited")
+        self.assertIn("build.md", self.doctor("--client", "opencode", expected=1))
+        default.write_bytes(original)
         (self.repo / "agents/reviewer.md").write_text("edited")
         self.assertIn("reviewer.md", self.doctor("--client", "opencode", expected=1))
         self.assertFalse((self.home / ".codex").exists())

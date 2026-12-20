@@ -43,10 +43,11 @@ def check_opencode(revision, config):
     print(f"Revisión del perfil: {head}")
     if head != revision:
         raise ValueError(f"el checkout enlazado de OpenCode está en {head}")
-    paths = ["AGENTS.md", "opencode.jsonc", "commands/ship.md"]
-    paths.extend(f"agents/{role}.md" for role in AGENTS)
-    files = read_files(revision, *paths)
-    for name in paths:
+    files = read_files(revision, "AGENTS.md", "opencode.jsonc", "commands", "agents")
+    files = {path: data for path, data in files.items() if path.name != ".gitkeep"}
+    required = ["AGENTS.md", "opencode.jsonc", "commands/ship.md"]
+    required.extend(f"agents/{role}.md" for role in AGENTS)
+    for name in required:
         if Path(name) not in files:
             raise ValueError(f"falta {name} en la revisión")
     files.update(skill_files(revision))
