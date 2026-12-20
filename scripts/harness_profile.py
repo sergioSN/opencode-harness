@@ -13,8 +13,9 @@ SKILLS = ("ship-change", "tdd", "diagnosing-bugs", "codebase-design", "code-revi
 AGENTS = ("developer", "reviewer", "janitor")
 BEGIN = b"<!-- BEGIN SHARED HARNESS RULES -->"
 END = b"<!-- END SHARED HARNESS RULES -->"
+# Capture candidate guide URLs, leaving fragments and sentence punctuation intact.
 GUIDE_LINK = re.compile(
-    re.escape(SOURCE) + r"/blob/[^()\s<>]+?/docs/codex(?:-cloud)?\.md(?![\w./-])"
+    re.escape(SOURCE) + r"/blob/[^()\s<>]+?/docs/codex(?:-[\w-]+)?\.md(?![\w/-]|\.\w)"
 )
 
 

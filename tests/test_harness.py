@@ -83,8 +83,13 @@ class HarnessTests(unittest.TestCase):
 
     def test_verify_rejects_a_stale_guide_even_when_installed_files_match(self):
         self.install()
-        self.rules.write_text(f"[Guide]({SOURCE}/blob/{self.old}/docs/codex-cloud.md)\n")
-        self.assertIn("AGENTS.md", self.install("--verify", expected=1))
+        for guide in (f"[Guide]({SOURCE}/blob/{self.old}/docs/codex-cloud.md)",
+                      f"See {SOURCE}/blob/{self.old}/docs/codex-cloud.md.",
+                      f"See {SOURCE}/blob/{self.new}/docs/codex-local.md"):
+            with self.subTest(guide=guide):
+                self.rules.write_text(guide + "\n")
+                self.assertIn("AGENTS.md", self.install("--verify", expected=1))
+                self.assertIn("AGENTS.md", self.doctor(expected=1))
         self.rules.write_text(f"[Guide]({SOURCE}/blob/{self.new}/docs/codex.md#inicio-en-cloud)\n")
         self.install("--verify")
 
