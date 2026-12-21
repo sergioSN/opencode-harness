@@ -103,10 +103,15 @@ Set `PROJECT` to an existing project directory. Run the desired command from the
 ```sh
 make opencode            PROJECT="$PROJECT"  # Terminal UI
 make opencode-web        PROJECT="$PROJECT"  # OpenCode web UI on port 4096
-make openchamber-desktop PROJECT="$PROJECT"  # Native Windows window
 make openchamber-web     PROJECT="$PROJECT"  # OpenChamber web UI on port 3001
 make status                                  # List running servers
 make stop                                    # Stop both servers
+```
+
+**Save your work in every OpenChamber Desktop window before launching from WSL.** The Windows launcher force-closes existing OpenChamber processes. Check that WSL can find `cmd.exe` and pass your current `PATH` to Make so the launcher can reach it.
+
+```sh
+command -v cmd.exe && make openchamber-desktop PROJECT="$PROJECT" PATH="$PATH"
 ```
 
 The `desktop` and `web` aliases also require `PROJECT`. The web and desktop launchers check for updates on startup. Add `SKIP_UPGRADE=1` to skip the check.

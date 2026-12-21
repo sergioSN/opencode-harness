@@ -107,10 +107,15 @@ un parche reversible y un perfil de prueba sin tocar el que usas a diario.
 ```sh
 make opencode            PROJECT=...   # el TUI
 make opencode-web        PROJECT=...   # la web de opencode, en el 4096
-make openchamber-desktop PROJECT=...   # ventana nativa
 make openchamber-web     PROJECT=...   # la UI de OpenChamber, en el 3001
 make stop                               # para los dos servidores
 make status                             # qué hay en marcha
+```
+
+**Guarda los cambios en todas las ventanas de OpenChamber Desktop antes de iniciarlo desde WSL.** El lanzador de Windows fuerza el cierre de los procesos de OpenChamber. Comprueba que WSL encuentre `cmd.exe` y pasa a Make el `PATH` de la sesión para que pueda ejecutarlo.
+
+```sh
+command -v cmd.exe && make openchamber-desktop PROJECT="$PROYECTO" PATH="$PATH"
 ```
 
 Los cuatro lanzadores y los alias `desktop` y `web` necesitan `PROJECT=` para
