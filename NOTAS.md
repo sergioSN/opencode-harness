@@ -1,7 +1,9 @@
 # Notas
 
+[English](NOTES.md) · [Guía de uso](README.es.md)
+
 Cómo funciona el arnés por dentro, y las trampas de opencode que esquiva. El
-[README](README.md) es lo que necesitas para usarlo; esto es para cuando algo va
+[README](README.es.md) es lo que necesitas para usarlo; esto es para cuando algo va
 mal o para cambiar algo.
 
 ## Cómo funciona
@@ -107,7 +109,7 @@ había escapado en un `progress.md` anterior:
 
 ### Actualizaciones automáticas
 
-Los lanzadores ejecutan `scripts/upgrade.sh` antes de arrancar, así que opencode
+Los lanzadores web y de escritorio ejecutan `scripts/upgrade.sh` antes de arrancar, así que opencode
 y openchamber se mantienen al día sin que tengas que acordarte. Se desactiva con
 `SKIP_UPGRADE=1`. Las reglas, y el porqué de cada una:
 
@@ -126,7 +128,7 @@ y openchamber se mantienen al día sin que tengas que acordarte. Se desactiva co
 
 ```sh
 make upgrade                          # a mano, respeta el enfriamiento
-make upgrade UPGRADE_FLAGS=--check    # solo informa, no instala
+bash scripts/upgrade.sh --check --force # solo informa, no instala
 make upgrade UPGRADE_FLAGS=--force    # ignora el enfriamiento
 make upgrade UPGRADE_FLAGS=--allow-major
 ```
