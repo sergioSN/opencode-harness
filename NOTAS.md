@@ -269,13 +269,14 @@ muere con `Unable to locate the opencode CLI on PATH`. No lo quites.
 ### 8. En los permisos, gana la última regla que coincide
 
 Este es el fallo silencioso que casi se cuela, y por eso `check-perms.py` lo
-comprueba. En `agents/reviewer.md` queremos permitir `git` y denegar el resto de
-`shell`. Escrito en el orden intuitivo —primero la excepción, después la regla
-amplia— no funciona:
+comprueba. En `agents/reviewer.md` solo se permiten dos consultas concretas de
+`git diff`. Un permiso `git *` también admitiría comandos que cambian el índice
+o las ramas. `diff.autoRefreshIndex=false` evita que Git reescriba el índice
+si solo cambió la fecha de un fichero. Este ejemplo invierte el orden.
 
 ```yaml
 - action: shell
-  resource: "git *"
+  resource: "git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv"
   effect: allow
 - action: shell
   resource: "*"
@@ -289,7 +290,7 @@ Gana la **última** regla que coincide, así que la regla amplia va **antes**:
   resource: "*"
   effect: deny
 - action: shell
-  resource: "git *"
+  resource: "git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv"
   effect: allow     # esta gana, y es la excepción que queríamos
 ```
 

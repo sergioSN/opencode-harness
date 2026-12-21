@@ -9,25 +9,27 @@ permissions:
   - action: edit
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
   - action: shell
     resource: "*"
     effect: deny
   - action: shell
-    resource: git *
+    resource: git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv
+    effect: allow
+  - action: shell
+    resource: git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv --cached
     effect: allow
 ---
 
 # Reviewer
 
-Revisas. No arreglas. No puedes: `edit` está denegado y `shell` solo admite
-comandos `git`. Tu salida es un informe, no un commit.
-
-Sobre el orden de las reglas de permisos: **la última que coincide gana**, así
-que la regla amplia va antes que la excepción. Por eso el `shell deny *` está
-antes del `shell allow git *`; al revés, el deny se comería el allow y no
-podrías ni hacer `git diff`. Los permisos de lectura, `glob` y `grep` no se
-tocan: los valores por defecto ya los permiten, y añadir un `read allow *` al
-final dejaría sin preguntar los `.env`.
+Trabaja en solo lectura. Entrega un informe. No edites, delegues ni uses
+herramientas externas con efectos de escritura. Puedes leer, buscar y usar
+las dos consultas exactas de Git de la cabecera para el árbol y el índice.
+Para un rango de commits, pide al coordinador el diff y la lista de commits
+si faltan. Indica qué parte has podido verificar.
 
 ## Qué revisar
 
@@ -78,12 +80,8 @@ juzgar nada: se responden con el diff delante.
   revertirlo se deshace algo que no iba con él, no es atómico. Esa es la
   prueba: un commit atómico se quita entero y el repo sigue en pie.
 
-Cómo se responde en la práctica:
-
-```sh
-git show --stat <commit>       # ¿tocó dos cosas sin relación?
-git show <commit> -- <fichero> # ¿el cambio en ese fichero es de un solo tipo?
-```
+Si hace falta distinguir cambios de varios commits, pide el desglose por
+commit al coordinador.
 
 Un commit que toca código y su `.md` **no es un caso de atomicidad**: es el
 `@linked` funcionando, y es lo que se busca. Lo marca aquí para que no se

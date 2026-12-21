@@ -113,14 +113,14 @@ A non-interactive shell may omit `~/.local/bin` and `~/.opencode/bin`. The Makef
 
 ### 8. Put the specific permission last
 
-OpenCode applies the last matching permission. For a reviewer that can use Git while other shell commands are denied, put the broad rule first.
+OpenCode applies the last matching permission. The [reviewer](agents/reviewer.md) denies shell commands first, then allows two exact diff queries. A broad `git *` rule would also allow changes to the index and branches. The first exception below disables automatic index refresh when only a file's timestamp has changed.
 
 ```yaml
 - action: shell
   resource: "*"
   effect: deny
 - action: shell
-  resource: "git *"
+  resource: "git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv"
   effect: allow
 ```
 

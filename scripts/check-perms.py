@@ -26,28 +26,44 @@ El orden importa: gana la ULTIMA regla que coincide, asi que el deny general de
 shell tiene que ir antes de las excepciones. Al reves, el deny se come el allow
 y el agente existe, responde con soltura, y no puede ni hacer `git diff`.
 """
+from fnmatch import fnmatchcase
 import json
 import sys
 
 # id en el catalogo -> (etiqueta legible, excepciones de shell que necesita)
+DIFF = "git --no-pager -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv"
 ESPERADO = {
-    "reviewer": ("reviewer", ["git *"]),
+    "reviewer": ("reviewer", [DIFF, DIFF + " --cached"]),
     "janitor": ("janitor", ["git *", "opencode session *"]),
 }
 
 
 def indice(perms, accion, recurso, efecto):
-    """Primera posición de la regla que coincide, o None.
-
-    Se busca la PRIMERA a propósito, no la última: el orden que importa es el
-    del fichero, y es la secuencia de la lista.
-    """
-    for i, p in enumerate(perms):
+    """Última posición de una regla exacta, o None."""
+    for i in reversed(range(len(perms))):
+        p = perms[i]
         if (p.get("action") == accion
                 and p.get("resource") == recurso
                 and p.get("effect") == efecto):
             return i
     return None
+
+
+def permisos_revisor(perms, consultas):
+    """Después de cada denegación solo se admiten las consultas previstas."""
+    for accion in ("edit", "subagent", "shell"):
+        inicio = indice(perms, accion, "*", "deny")
+        if inicio is None:
+            if accion == "subagent":
+                yield "falta denegar la delegación a otros agentes"
+            continue  # main comprueba los otros dos permisos en ambos agentes
+        for regla in perms[inicio + 1:]:
+            if not fnmatchcase(accion, regla["action"]):
+                continue
+            if (accion == regla["action"] == "shell" and regla["effect"] == "allow"
+                    and regla["resource"] in consultas):
+                continue
+            yield f"regla inesperada para {accion} tras la denegación general"
 
 
 def main():
@@ -88,16 +104,23 @@ def main():
             print("HINT|que puede escribir y ejecutar cualquier cosa.")
             fallos += 1
             continue
-        if not isinstance(perms, list) or not perms:
-            print("BAD|%s declara `permissions` vacío" % etiqueta)
+        if not isinstance(perms, list) or not perms or not all(
+            isinstance(p, dict) and all(isinstance(p.get(k), str)
+                                        for k in ("action", "resource", "effect"))
+            for p in perms
+        ):
+            print("BAD|%s declara `permissions` vacío o no válido" % etiqueta)
             fallos += 1
             continue
 
+        fallos_antes = fallos
+        if ident == "reviewer":
+            for error in permisos_revisor(perms, excepciones):
+                print(f"BAD|reviewer: {error}")
+                fallos += 1
+
         # 1. Que no pueda escribir ficheros.
-        if indice(perms, "edit", "*", "deny") is not None:
-            print("OK|%s: `edit` denegado (no puede escribir ficheros)"
-                  % etiqueta)
-        else:
+        if indice(perms, "edit", "*", "deny") is None:
             print("BAD|%s NO tiene `edit` denegado: podría escribir en lo que"
                   % etiqueta)
             print("HINT|controla. En agents/%s.md, permissions:" % etiqueta)
@@ -127,9 +150,9 @@ def main():
                 print("HINT|Gana la última regla que coincide, así que el deny se")
                 print("HINT|come el allow y no puede ejecutar esa orden.")
                 fallos += 1
-            else:
-                print("OK|%s: shell denegado salvo `%s` (orden correcto)"
-                      % (etiqueta, recurso))
+
+        if fallos == fallos_antes:
+            print(f"OK|{etiqueta}: `edit` denegado y excepciones de shell en orden")
 
     return 1 if fallos else 0
 
