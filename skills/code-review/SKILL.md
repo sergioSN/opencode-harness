@@ -62,6 +62,7 @@ Use the configured read-only `reviewer` agent when available. Otherwise, use an 
 The review request should include:
 
 - The actual diff, how it was obtained, the commit list and relevant test results.
+- For development work, the **Dependency maintenance** evidence from `verification`. Check affected roots, unresolved risks and any lockfile drift.
 - The standards-source files found in step 3 and the smell baseline above.
 - The spec contents or path, when available.
 - A requirement to report concrete findings with file/line references, distinguish standards violations from judgement calls, identify missing or partial spec requirements and scope creep, and state `no spec available` when appropriate.

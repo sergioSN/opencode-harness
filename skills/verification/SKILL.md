@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Use before claiming a fix, task, test suite, or release is complete or safe.
+description: Use at development start to check dependencies and before claiming a fix, task, test suite, or release is complete or safe.
 ---
 
 # Verification
@@ -18,6 +18,42 @@ Before saying a task is done, identify the command that proves each claim, run i
 - **No test/build command exists:** say so and report the checks that were actually run.
 
 If a required check fails, report the failure and stop before claiming completion. Never infer success from a diff, an agent's report, or what “should” work.
+
+## Dependency maintenance
+
+At the start of each development task, identify the package manager, runtime,
+workspaces, manifests and lockfiles for every root. Include production, dev
+and transitive dependencies. Check CI actions, container images and CDN
+imports too, even in projects without a package manager.
+
+1. **Respect the environment.** Use approved registries and sources. Check
+   what leaves the machine before sending dependency names or versions.
+   If network access or disclosure is restricted, use a dated local advisory
+   database where available. Work in a disposable copy without credentials.
+   Review install scripts before allowing them to run.
+2. **Check freshness and known advisories separately.** Use the project's
+   tools in each root. Examples include `npm outdated --all` and
+   `npm audit --package-lock-only --ignore-scripts`, or `pnpm outdated` and
+   `pnpm audit`. In an isolated Python environment compare `pip list --outdated`
+   with the project's existing `pip-audit` check on pinned requirements.
+   Read the output and exit status. Confirm an advisory source was actually consulted.
+   A zero count from `npm audit --offline` with an empty cache is inconclusive.
+   An outdated package may have no known advisory, and the newest release
+   can still be affected.
+3. **Prioritize fixes.** Check the affected range, exposure and supported
+   patched versions. Address applicable security fixes first, then compatible
+   maintenance updates. When authorized, update a related group in a separate
+   change using the native manager. Keep manifests and locks consistent.
+   Avoid forced fixes or bulk upgrades. Confirm scope before breaking changes
+   or migrations. Record pending updates and the next check if out of scope.
+4. **Verify updates.** After a dependency change, inspect the resolved diff,
+   perform a clean install from the lock where available, run project gates
+   and repeat both checks on the final state.
+
+Report each root even when nothing changes. Include date, sources or commands,
+versions, advisory IDs, results and remaining risk. Mark missing data, unresolved
+versions, skipped roots and failed checks as unverified. Keep private inventory
+out of public reports.
 
 ## Optional regression input comparison
 
