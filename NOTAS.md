@@ -130,8 +130,10 @@ y openchamber se mantienen al día sin que tengas que acordarte. Se desactiva co
 make upgrade                          # a mano, respeta el enfriamiento
 bash scripts/upgrade.sh --check --force # solo informa, no instala
 make upgrade UPGRADE_FLAGS=--force    # ignora el enfriamiento
-make upgrade UPGRADE_FLAGS=--allow-major
+make upgrade UPGRADE_FLAGS="--force --allow-major"
 ```
+
+Para previsualizar, llama al script directamente. El comando `make upgrade` ejecuta primero `opencode plugin update`. La vista previa también reinicia la espera de 24 horas. Usa `--force` para actualizar justo después de revisar el resultado y añade `--allow-major` solo si aceptas un cambio de versión mayor.
 
 > A openchamber se le habla con `npm --prefix ~/.local`, no con `npm i -g` a
 > secas: un `npm i -g` mal dirigido deja **dos copias** instaladas y el symlink

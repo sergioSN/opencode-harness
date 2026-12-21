@@ -66,10 +66,10 @@ The updater avoids automatic major upgrades because a change to the Desktop brid
 bash scripts/upgrade.sh --check --force  # Report available versions without installing
 make upgrade                            # Update plugins and run the normal version check
 make upgrade UPGRADE_FLAGS=--force       # Ignore the cooldown
-make upgrade UPGRADE_FLAGS=--allow-major # Allow a major change after review
+make upgrade UPGRADE_FLAGS="--force --allow-major" # Allow a major change after review
 ```
 
-Use the script directly for a preview. The Make target calls `opencode plugin update` before passing flags to the script.
+Use the script directly for a preview. The Make target calls `opencode plugin update` before passing flags to the script. Even a preview restarts the 24-hour cooldown. Use `--force` if you want to update immediately after reviewing the result. Add `--allow-major` only if you accept a major upgrade.
 
 ## Eight OpenCode troubleshooting rules
 

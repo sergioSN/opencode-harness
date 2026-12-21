@@ -207,7 +207,7 @@ si el catálogo omite una skill.
 | `Unable to locate the opencode CLI` | Falta `OPENCODE_BINARY` en el `.bat` de la Desktop. |
 | La Desktop de OpenChamber abre sin sesiones | No está conectada al server de WSL: se abrió con su propio server de Windows. |
 | `[ipc] rejected ... from non-local origin` | Se cargó la UI remota en vez de la empaquetada. |
-| Las dos mitades van de versiones distintas | Se actualizó una y no la otra: `make upgrade UPGRADE_FLAGS=--allow-major`. |
+| Las dos mitades van de versiones distintas | Revisa [cómo se actualizan](NOTAS.md#actualizaciones-automáticas) y comprueba ambas instalaciones antes de permitir un cambio de versión mayor. |
 
 ```sh
 make check   # pregunta a opencode qué ve, y dice qué está mal
