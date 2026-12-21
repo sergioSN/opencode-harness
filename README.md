@@ -1,224 +1,192 @@
 # ai-de-harness
 
-Este repositorio reúne las reglas, los agentes y las guías que usamos para desarrollar
-y revisar cambios con OpenCode y Codex. Puedes trabajar con Codex en local o en
-Codex Cloud. Si usas OpenCode, también encontrarás lanzadores para OpenChamber.
+[Español](README.es.md) · [Install](#install) · [Codex guide](docs/codex.md) · [Operating notes](NOTES.md)
 
-## Cómo se trabaja con el arnés
+Share a development workflow across projects in **OpenCode**, **Codex locally** and **Codex Cloud**. This repository provides agent profiles, instructions and six skills for implementing and reviewing changes. It also includes OpenChamber launchers for OpenCode users.
 
-Para corregir un fallo, el agente lee el `AGENTS.md` del proyecto, identifica
-el comando de prueba, reproduce el síntoma y comprueba el arreglo. Las skills
-son guías para cada paso, desde el diagnóstico hasta la verificación. Para un
-cambio de mayor alcance, `ship-change` organiza la especificación, el plan, las
-tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>`.
-En Codex local puedes pedir «Usa la skill `ship-change` para este cambio».
+Choose the [OpenCode setup](#opencode-and-openchamber) or the [Codex adapter](#local-codex-and-codex-cloud). You can use either independently. Some agent instructions, script messages and historical project records are in Spanish. The guides below cover setup and troubleshooting in English.
 
-## Qué contiene
+<a name="cómo-se-trabaja-con-el-arnés"></a>
 
-| Pieza | Dónde encontrarla |
-|---|---|
-| Reglas compartidas y convenciones para trabajar en cada repositorio | [AGENTS.md](AGENTS.md) |
-| Guías de desarrollo con pruebas, diagnóstico, diseño, revisión, verificación y entrega de cambios | [skills/](skills/) |
-| Perfiles de los agentes | [OpenCode](agents/) · [Codex](codex/agents/) |
-| Comando `/ship` de OpenCode | [commands/ship.md](commands/ship.md) |
-| Configuración de OpenCode, plugins y servidores MCP | [opencode.jsonc](opencode.jsonc) |
-| Lanzadores de OpenCode y OpenChamber, instalación y mantenimiento | [Makefile](Makefile) y [scripts/](scripts/) |
-| Adaptador y perfiles de agentes para Codex local y Cloud | [Guía de Codex local y Codex Cloud](docs/codex.md) |
+## How it works
 
-### Agentes de OpenCode y Codex
+For a bug fix, the agent reads your project's `AGENTS.md`, finds the test command, reproduces the failure and checks the fix. For larger changes, the `ship-change` skill organizes a specification, plan, tasks and review. In OpenCode, run `/ship <feature>`. In Codex, try “Use the `ship-change` skill for this change.”
 
-Puedes usar estos tres agentes en ambos clientes. OpenCode carga sus perfiles
-en Markdown y el adaptador de Codex instala sus equivalentes en TOML.
+<a name="qué-contiene"></a>
 
-| Agente | Qué hace |
-|---|---|
-| `developer` | Lleva un cambio de principio a fin: test antes que código, docs sincronizadas, verde al terminar. |
-| `reviewer` | Revisa un diff: bugs, tests que faltan, commits no atómicos, afirmaciones sin cifras detrás. **Solo lectura.** |
-| `janitor` | Tras integrar una rama, identifica las ramas y los worktrees que se pueden eliminar y pide confirmación antes de borrarlos. En OpenCode también puede limpiar las sesiones asociadas. |
+## What's included
 
-El flujo global define el método, no los comandos de tu proyecto: cada agente
-descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
-ha sacado. Lo específico se queda en el `AGENTS.md` de cada repo, que es la
-fuente de verdad del proyecto.
+| Component | Where to find it |
+| --- | --- |
+| Shared development rules and repository conventions | [AGENTS.md](AGENTS.md) |
+| Testing, diagnosis, design, review, verification and delivery guides | [skills/](skills/) |
+| Agent profiles | [OpenCode](agents/) · [Codex](codex/agents/) |
+| OpenCode `/ship` command | [commands/ship.md](commands/ship.md) |
+| OpenCode plugins and MCP servers | [opencode.jsonc](opencode.jsonc) |
+| Launchers, setup and maintenance | [Makefile](Makefile) and [scripts/](scripts/) |
+| Codex installation and per-project updates | [Local and Cloud guide](docs/codex.md) |
 
-## Instalar
+<a name="agentes-de-opencode-y-codex"></a>
 
-### OpenCode y OpenChamber
+### OpenCode and Codex agents
 
-OpenCode lee los ajustes de `~/.config/opencode/`. La instalación local enlaza esa configuración con los archivos versionados de este repositorio.
+OpenCode reads Markdown profiles. The Codex adapter installs the corresponding TOML profiles.
 
-Hace falta WSL, Linux o macOS; el binario de opencode **v2** en el `PATH`; y
-`make`, `git` y `node`.
+| Agent | Role |
+| --- | --- |
+| `developer` | Reproduces the problem, writes tests, implements the change, updates the documentation and verifies the result. |
+| `reviewer` | Reviews diffs for bugs, missing tests, unrelated changes in a commit and unsupported claims. **Read-only.** |
+| `janitor` | Identifies merged branches and worktrees that can be removed and requests confirmation before cleanup. In OpenCode it can also clean up associated sessions. |
+
+Keep project-specific commands, business rules and restrictions in the project's own `AGENTS.md`. Agents read that file and the project's build files to identify the right checks and explain where they found them.
+
+<a name="instalar"></a>
+
+## Install
+
+<a name="opencode-y-openchamber"></a>
+
+### OpenCode and OpenChamber
+
+Use WSL, Linux or macOS with GNU tools. You'll need **OpenCode v2** on your `PATH`, Bash, Make, Git, Python 3, Node.js and npm. Review [the configuration](opencode.jsonc) and [the five paths it links](NOTES.md#linked-configuration) before running setup. It changes your global OpenCode profile under `~/.config/opencode/`.
+
+> **Claude Code.** The configuration pins `@openchamber/opencode-claude@1.4.1`. The [npm deprecation notice](https://www.npmjs.com/package/@openchamber/opencode-claude) reports native Claude Code support in OpenCode 2.2.3 and later. Check your OpenCode version and provider settings before using the integration.
 
 ```sh
 git clone https://github.com/sergioSN/opencode-harness.git
 cd opencode-harness
-make setup    # enlaza la config, instala la CLI de codegraph, y comprueba
-make check    # el estado real, preguntando al propio opencode
+mkdir -p "$HOME/projects"  # Parent of the compatibility link
+make setup                 # Link the configuration, install CodeGraph and check OpenCode
+make check                 # Repeat the check against the running service
 ```
 
-Los lanzadores de OpenChamber necesitan además su UI web
-(`npm --prefix ~/.local i -g @openchamber/web`) y la Desktop instalada **en
-Windows**. Sin nada de eso, la config y los agentes siguen funcionando.
+Keep the checkout in a stable location. Older project Makefiles may look for it at `~/projects/_openchamber`. The `compat` step creates a link there if the path is available. See [operating notes](NOTES.md) for what each target changes.
 
-> **Dónde lo clones importa.** Los Makefiles de tus proyectos apuntan a este repo
-> por ruta, así que si no está donde esperan, fallan con un error que no se
-> entiende solo. Si vienes del repo anterior, `make setup` deja un symlink en la
-> ruta antigua y tus Makefiles siguen funcionando sin tocarlos.
+To use OpenChamber, install its web UI with `npm --prefix ~/.local i -g @openchamber/web`. The desktop launcher also needs WSL and OpenChamber Desktop installed on **Windows**. OpenCode agents work independently of these optional launchers.
 
-### Codex local y Codex Cloud
+<a name="codex-local-y-codex-cloud"></a>
 
-El adaptador instala las reglas comunes, seis skills y los perfiles TOML de
-`developer`, `reviewer` y `janitor`. En el cliente local, pide por ejemplo
-que delegue la revisión del diff a `reviewer`.
+### Local Codex and Codex Cloud
 
-- **Codex local.** Instala el arnés desde una revisión fijada y abre una sesión nueva. [Instalación en Codex local](docs/codex.md#instalación-en-codex-local).
-- **Codex Cloud.** Prepara el entorno con la revisión que fija el proyecto y verifica la instalación al iniciar la tarea. [Guía para proyectos en Cloud](docs/codex.md#contrato-de-un-proyecto).
+The adapter installs the shared rules, six skills and the three agent profiles. Choose the instructions for your environment.
 
-## Comprobar y actualizar el arnés de un proyecto
+- **Local Codex** — [install a reviewed revision](docs/codex.md#install-locally), open a new session and ask Codex to delegate a diff review to `reviewer`.
+- **Codex Cloud** — [pin a revision in your project](docs/codex.md#project-files), prepare the environment and [verify it at the start of each task](docs/codex.md#start-each-codex-cloud-task).
 
-Desde este repositorio, indica la raíz del proyecto que contiene
-`.harness-lock.json`. En el ejemplo, el proyecto también necesita Node.
+<a name="comprobar-y-actualizar-el-arnés-de-un-proyecto"></a>
+
+## Check and update a project
+
+From this checkout, set `PROJECT` to the root of a project containing `.harness-lock.json`. The first example includes a check for Node.js.
 
 ```sh
-python3 scripts/harness.py doctor --project "$PROYECTO" --require node
-python3 scripts/harness.py doctor --project "$PROYECTO" --client opencode
+python3 scripts/harness.py doctor --project "$PROJECT" --require node
+python3 scripts/harness.py doctor --project "$PROJECT" --client opencode
 ```
 
-El primer comando comprueba Codex local o Cloud. El segundo revisa los
-enlaces y los archivos de OpenCode sin consultar ni reiniciar su servicio.
-Ambos comparan el perfil con la revisión del proyecto sin escribir ni
-descargar nada. Consulta [cómo comprobar el catálogo y localizar las reglas](docs/codex.md#diagnóstico-por-proyecto).
+The first command checks the local or Cloud Codex profile. The second inspects OpenCode links and files without contacting or restarting its service. Both compare the installed profile with the project's pinned revision without writing or downloading files. See [project diagnostics](docs/codex.md#project-diagnostics) to check which skills and agents are visible.
 
-Para revisar el paso de un proyecto a otro commit, indica su SHA completo.
+Set `NEW_REVISION` to the full commit SHA you reviewed to preview an update.
 
 ```sh
-python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA"
+python3 scripts/harness.py update --project "$PROJECT" --to "$NEW_REVISION"
 ```
 
-La vista previa muestra el cambio de revisión, los enlaces que habría que
-ajustar y las diferencias entre perfiles de Codex. Sigue la
-[actualización asistida](docs/codex.md#actualización-asistida) para preparar
-un parche reversible y un perfil de prueba sin tocar el que usas a diario.
+The preview shows the pin change, affected guide links and differences between Codex profiles. Follow the [assisted update guide](docs/codex.md#preview-the-update) to create a reversible patch and try the profile in isolation.
 
-## Uso de los lanzadores de OpenCode y OpenChamber
+<a name="uso-de-los-lanzadores-de-opencode-y-openchamber"></a>
+
+## Launch OpenCode and OpenChamber
+
+Set `PROJECT` to an existing project directory. Run the desired command from the harness checkout.
 
 ```sh
-make opencode            PROJECT=...   # el TUI
-make opencode-web        PROJECT=...   # la web de opencode, en el 4096
-make openchamber-desktop PROJECT=...   # ventana nativa
-make openchamber-web     PROJECT=...   # la UI de OpenChamber, en el 3001
-make stop                               # para los dos servidores
-make status                             # qué hay en marcha
+make opencode            PROJECT="$PROJECT"  # Terminal UI
+make opencode-web        PROJECT="$PROJECT"  # OpenCode web UI on port 4096
+make openchamber-desktop PROJECT="$PROJECT"  # Native Windows window
+make openchamber-web     PROJECT="$PROJECT"  # OpenChamber web UI on port 3001
+make status                                  # List running servers
+make stop                                    # Stop both servers
 ```
 
-Los cuatro lanzadores y los alias `desktop` y `web` necesitan `PROJECT=` para
-identificar el proyecto. Puedes consultar los servicios con `make status` y
-detenerlos con `make stop` desde el directorio del arnés.
+The `desktop` and `web` aliases also require `PROJECT`. The web and desktop launchers check for updates on startup. Add `SKIP_UPGRADE=1` to skip the check.
 
-**`opencode-web` te imprime una contraseña.** `opencode serve` arranca
-autenticado y su API responde `401` sin ella, así que el target la captura del
-log y te la enseña. Sin eso tendrías una web en blanco sin explicación.
+**Keep the password printed by `make opencode-web` private.** The OpenCode server requires authentication. A browser without the password may show a blank page because the API returns HTTP 401.
 
-### Sincronizar copias de sesiones WSL/Windows
+<a name="sincronizar-copias-de-sesiones-wslwindows"></a>
 
-Desde Ubuntu/WSL, con OpenCode V2 instalado en ambos entornos y sus servicios
-locales disponibles, ejecuta:
+### Copy sessions between WSL and Windows
+
+Run these commands from Ubuntu on WSL with OpenCode v2 and its local service available on both systems. You'll need Python 3, WSL interoperability, Windows PowerShell and `wslpath`. Start with the preview.
 
 ```sh
-make sync-sessions                    # previsualiza ambas direcciones
-make sync-sessions APPLY=1            # sincroniza ambas direcciones
+make sync-sessions                    # Preview both directions
+make sync-sessions APPLY=1            # Copy in both directions
 make sync-sessions APPLY=1 DIRECTION=wsl-to-windows
 make sync-sessions APPLY=1 DIRECTION=windows-to-wsl
 ```
 
-La herramienta usa la API HTTP completa de ambos servicios: consulta el de Windows
-mediante un puente local PowerShell porque `localhost` de Windows no es accesible
-directamente desde WSL. Así no usa el export truncado de la CLI ni manipula SQLite.
-Importa en orden padre/hija. **Nunca reutiliza el ID original ni sobrescribe una
-sesión**: cada contenido nuevo crea una sesión copia con ID determinista propio.
-Las repeticiones son idempotentes. Al detectar que cambiaron tanto el origen como
-su última copia, registra la divergencia y no propaga esa versión automáticamente.
-Las copias no se re-sincronizan hacia el origen como sesiones nuevas.
+The tool reads full exports through the local HTTP APIs. A PowerShell bridge reaches Windows from WSL. It imports parents before children and assigns each new copy its own deterministic ID. Repeated runs skip existing copies. It never overwrites a session or propagates deletions. If both the source and its last copy have changed, it records a conflict and leaves that version alone. Copies do not travel back as new source sessions.
 
-Solo procesa directorios existentes cuya ubicación física puede verificarse:
-traduce Linux/UNC WSL y rutas de unidades montadas con `wslpath`; omite las rutas
-que no se pueden traducir o validar. No configura equivalencias arbitrarias de
-raíces. No sincroniza borrados de sesiones.
+The tool verifies existing directories and uses `wslpath` to translate Linux paths, WSL UNC paths and mounted drives. It skips any location it cannot map and validate. Arbitrary project root mappings are unsupported.
 
-La procedencia queda en `~/.local/state/opencode/session-sync.json`: IDs y hashes
-SHA-256 de los exports de origen y destino, nunca los mensajes. El manifiesto y el
-bloqueo tienen permisos privados; no ejecutes dos sincronizaciones concurrentes.
-La vista previa no importa ni escribe procedencia. Los errores no muestran el
-cuerpo de conversaciones ni credenciales.
+The private manifest at `~/.local/state/opencode/session-sync.json` stores IDs and SHA-256 hashes of exports. It excludes messages. The preview imports nothing and writes no manifest. Avoid concurrent runs. Error reports exclude conversation bodies and credentials.
 
-Los exports se obtienen por API sin truncamiento. Para enviar a Windows se usa un
-JSON temporal privado en WSL (necesario para no superar el límite de argumentos
-de Windows), que se elimina al cerrar la petición; una terminación abrupta puede
-dejarlo en el directorio temporal. El manifiesto no guarda contenido de sesiones.
-El servicio WSL se lee desde
-`~/.local/state/opencode/service.json`; el puente consulta el archivo equivalente
-del perfil Windows. No envía sesiones a RuleSync ni a ningún servicio externo.
-Requiere Python 3, interop WSL, PowerShell de Windows, `wslpath` y ambos servicios
-de OpenCode disponibles.
+Transfers to Windows use a private temporary JSON file in WSL to stay within the Windows argument limit. The request normally removes the file when it closes. An abrupt termination can leave it in the temporary directory. Service connection details come from `~/.local/state/opencode/service.json` and the equivalent Windows profile file. Sessions stay between the two local services. The tool does not send them to RuleSync or any external service.
 
-## Skills opcionales para otros proyectos
+<a name="skills-opcionales-para-otros-proyectos"></a>
 
-OpenCode usa las skills incluidas en este repositorio. El adaptador instala
-las mismas seis skills en Codex local y Codex Cloud. No hace falta instalar catálogos externos para
-desarrollar con el arnés.
+## Optional skills for other projects
 
-Si ya usas otros catálogos, pueden complementar el flujo cuando una tarea lo
-requiera:
+The harness works without external skills. OpenCode discovers the six skills in this repository. The Codex adapter installs the same six locally and in Cloud. These optional catalogs can complement them.
 
-| Catálogo | Cuándo puede ayudar |
-|---|---|
-| [Matt Pocock — Skills for Real Engineers](https://github.com/mattpocock/skills) | Skills adicionales como `improve-codebase-architecture`, `triage` o `retro`. Este repo ya incluye adaptaciones locales de TDD, diagnóstico, diseño de módulos, review y verificación. |
-| [Impeccable](https://github.com/pbakaus/impeccable) | Diseño, crítica y auditoría de interfaces en proyectos con UI. Este arnés no tiene una interfaz de producto propia. |
+| Catalog | When to use it |
+| --- | --- |
+| [Matt Pocock — Skills for Real Engineers](https://github.com/mattpocock/skills) | Additional skills such as `improve-codebase-architecture`, `triage` and `retro`. This repository already includes local adaptations for testing, diagnosis, module design, review and verification. |
+| [Impeccable](https://github.com/pbakaus/impeccable) | UI design, critique and accessibility reviews for projects with a user interface. |
 
-Son recomendaciones opcionales, no dependencias: no se instalan ni se exigen
-en `make setup` o `make check`, y el SDD local funciona aunque no estén
-disponibles.
+Neither `make setup` nor `make check` installs or requires these catalogs.
 
-## Si algo falla
+<a name="si-algo-falla"></a>
 
-### Codex local y Codex Cloud
+## Troubleshooting
 
-Si falta una skill o un agente, comprueba los archivos instalados con
-`--verify` según la guía de tu entorno. En Codex local, abre una sesión
-nueva tras instalar los perfiles. En Cloud, comprueba qué agentes expone la
-tarea y sigue el [inicio explícito de cada tarea](docs/codex.md#inicio-explícito-de-cada-tarea-en-codex-cloud)
-si el catálogo omite una skill.
+<a name="codex-local-y-codex-cloud-1"></a>
 
-### OpenCode y OpenChamber
+### Troubleshoot Codex
 
-| Síntoma | Causa |
-|---|---|
-| La web de opencode carga y no muestra nada | Falta la contraseña; mira lo que imprimió el target. |
-| `openchamber: not found` | Target de Make ejecutado sin `PATH` explícito. |
-| `Unable to locate the opencode CLI` | Falta `OPENCODE_BINARY` en el `.bat` de la Desktop. |
-| La Desktop de OpenChamber abre sin sesiones | No está conectada al server de WSL: se abrió con su propio server de Windows. |
-| `[ipc] rejected ... from non-local origin` | Se cargó la UI remota en vez de la empaquetada. |
-| Las dos mitades van de versiones distintas | Se actualizó una y no la otra: `make upgrade UPGRADE_FLAGS=--allow-major`. |
+If a skill or agent is missing, run the [profile verification](docs/codex.md#project-diagnostics). Open a fresh local session after installation. In Cloud, inspect the task's available agents and follow the [startup steps](docs/codex.md#start-each-codex-cloud-task) when a skill is missing from the catalog.
 
-```sh
-make check   # pregunta a opencode qué ve, y dice qué está mal
-```
+<a name="opencode-y-openchamber-1"></a>
 
-Logs:
+### Troubleshoot OpenCode and OpenChamber
+
+Run `make check` to see what the OpenCode service has loaded.
+
+| Symptom | What to check |
+| --- | --- |
+| OpenCode web shows a blank page | Use the password printed by the launcher. |
+| `openchamber: not found` | Check the launcher's `PATH` and npm installation prefix. |
+| `Unable to locate the opencode CLI` | Check `OPENCODE_BINARY` in the Desktop launcher. |
+| Desktop shows no WSL sessions | Check whether it started its own Windows server. |
+| `[ipc] rejected ... from non-local origin` | Check that Desktop loaded its bundled UI. |
+| The UI and server versions differ | Review [upgrade behavior](NOTES.md#updates) and check both installations before allowing a major upgrade. |
+
+Inspect the last 30 log lines from Windows PowerShell.
 
 ```sh
 wsl -d Ubuntu -e tail -n 30 /tmp/openchamber-serve.log
 wsl -d Ubuntu -e tail -n 30 /tmp/opencode-serve/4096.log
 ```
 
-## Notas
+<a name="notas"></a>
 
-Ocho reglas operativas de opencode que este repo sigue, con el porqué de cada una, en
-[NOTAS.md](NOTAS.md). La que más cuesta: `opencode debug agents` y compañía no
-leen el disco, preguntan al service en background, así que pueden mentir aunque
-todo esté bien en el fichero.
+## Notes
 
-## Licencia
+[Operating notes](NOTES.md) explain the linked configuration, permissions, updates and eight OpenCode troubleshooting rules. In particular, `opencode debug agents` queries a background service that can still have an older configuration in memory.
 
-MIT. Ver [LICENSE](LICENSE).
+<a name="licencia"></a>
+
+## License
+
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

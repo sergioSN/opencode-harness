@@ -1,33 +1,26 @@
-# ai-de-harness en Codex local y Codex Cloud
+# ai-de-harness for local Codex and Codex Cloud
 
-Ambos entornos usan el mismo adaptador. Después de la preparación común, sigue
-el recorrido que corresponda:
+<a name="ai-de-harness-en-codex-local-y-codex-cloud"></a>
 
-- **En tu equipo**, sigue la [instalación en Codex local](#instalación-en-codex-local) y abre una sesión nueva.
-- **En Codex Cloud**, empieza por el [contrato del proyecto](#contrato-de-un-proyecto), prepara el entorno y verifica el arnés al abrir cada tarea.
+[Español](codex.es.md) · [Overview](../README.md) · [Local setup](#install-locally) · [Cloud setup](#prepare-codex-cloud) · [Updates](#updates-and-scope)
 
-## Preparación común
+Both environments use the same adapter. For a local profile, choose a reviewed commit and restart your client after installation. For Cloud, pin the commit in each project and verify the profile at the start of every task.
 
-Necesitas Git, Python 3 y un checkout del repositorio canónico del arnés con
-sus objetos Git. Comprueba la procedencia de la copia y el SHA completo del
-commit revisado antes de ejecutar su instalador.
+<a name="preparación-común"></a>
 
-El instalador lee los archivos de ese commit. En el perfil predeterminado
-instala las reglas comunes en `~/.codex/AGENTS.md`, los tres perfiles TOML en
-`~/.codex/agents/` y las seis skills con sus referencias en `~/.agents/skills/`.
-Las reglas y los comandos propios del proyecto se mantienen en su `AGENTS.md`.
+## Prerequisites
 
-En ambos recorridos, ejecuta primero la previsualización, revisa cuántos archivos
-se instalarán y usa `--apply` para escribirlos. Después, `--verify` comprueba
-que los archivos instalados coinciden con la revisión elegida. Repetir la
-instalación de la misma revisión conserva los archivos idénticos. Si el
-instalador detecta contenido distinto, un enlace simbólico de destino o un
-`AGENTS.override.md`, revisa el conflicto o usa un perfil limpio.
+You need Git, Python 3 and a checkout of the [canonical harness repository](https://github.com/sergioSN/opencode-harness) with its Git objects. Verify the source of the checkout and the full SHA of the reviewed commit before running the installer.
 
-## Instalación en Codex local
+By default, the installer reads files from that commit and puts shared instructions in `~/.codex/AGENTS.md`, three TOML profiles in `~/.codex/agents/` and six skills with their references in `~/.agents/skills/`. Keep project-specific rules and commands in each project's `AGENTS.md`.
 
-Desde la raíz del checkout revisado del arnés, selecciona la revisión con
-`--revision`. Este recorrido funciona sin crear un manifiesto de proyecto.
+Start with the preview and check the number of files it proposes. Use `--apply` to write them, then `--verify` to check them against the chosen commit. Repeating the installation preserves identical files. If the installer reports different content, a destination symlink or an `AGENTS.override.md` file, inspect the conflict or use a clean profile. For an isolated installation, add `--home "$PROFILE"` to each command and point `PROFILE` at an existing directory.
+
+<a name="instalación-en-codex-local"></a>
+
+## Install locally
+
+Run these commands from the root of the reviewed harness checkout. The `--revision` option lets you install without a project manifest. Review the preview before running the second command.
 
 ```sh
 rev=$(git rev-parse HEAD)
@@ -36,221 +29,152 @@ python3 scripts/install-codex.py --revision "$rev" --apply
 python3 scripts/install-codex.py --revision "$rev" --verify
 ```
 
-Abre una sesión nueva de un cliente compatible con subagentes personalizados.
-Pide que delegue la revisión de un diff a `reviewer`. Sus comandos locales se
-ejecutan con `sandbox_mode = "read-only"`. El perfil `developer` implementa
-cambios y `janitor` pide confirmación antes de limpiar ramas o worktrees.
-Los permisos de herramientas externas se administran en el cliente.
+Open a new session in a client that supports custom subagents. Ask it to delegate a diff review to `reviewer`. That profile uses `sandbox_mode = "read-only"` for local commands. The `developer` profile implements changes and `janitor` requests confirmation before removing branches or worktrees. Manage external tool permissions in the client.
 
-## Preparación de Codex Cloud
+<a name="preparación-de-codex-cloud"></a>
 
-### Contrato de un proyecto
+## Prepare Codex Cloud
 
-Adopta un proyecto a la vez. La raíz contiene una referencia versionada
-`.harness-lock.json`:
+<a name="contrato-de-un-proyecto"></a>
+
+### Project files
+
+Adopt the harness one project at a time. Commit a `.harness-lock.json` file at the project root. Replace the placeholder with the full lowercase SHA of the reviewed commit.
 
 ```json
 {
   "source": "https://github.com/sergioSN/opencode-harness",
-  "revision": "<SHA revisado de 40 caracteres en minúsculas>"
+  "revision": "<40 lowercase hexadecimal characters>"
 }
 ```
 
-El `AGENTS.md` del proyecto conserva sólo instrucciones locales (dominio,
-estructura, comandos reales, límites de datos y de publicación), más un
-puntero corto. Ejemplo, antes de las reglas locales:
+Keep the project's domain rules, structure, real commands, data boundaries and publication policy in its `AGENTS.md`. Add a short pointer before those local rules.
 
 ```markdown
-## Guía compartida
+## Shared guide
 
-Usa ai-de-harness en el SHA de `.harness-lock.json`. En Codex Cloud,
-ejecuta su comprobación explícita de arranque y lee la guía compartida
-antes de editar. Usa estas instrucciones para los detalles del proyecto.
+Use ai-de-harness at the revision pinned in `.harness-lock.json`. In Codex
+Cloud, run its explicit startup check and read the shared guide before
+editing. Follow this file for project-specific instructions.
 ```
 
-El campo `source` identifica la fuente canónica esperada, pero validar esa
-cadena no prueba que una copia fuera obtenida de allí. Verifica la procedencia
-al adquirir el checkout: úsalo sólo si llegó por el conector autorizado desde
-el repositorio canónico o por una copia aprobada de esa misma procedencia, y
-contrasta el SHA completo con el commit que revisaste.
+Checking the `source` string alone cannot establish where a checkout came from. Obtain it through the authorized connector for the canonical repository or an approved copy of that source. Confirm that the full SHA matches the commit you reviewed.
 
-Las skills locales en `.agents/skills/` se reservan para procesos propios
-del proyecto. No se copian al repo las reglas ni las skills comunes. No
-elimines reglas locales de despliegue, privacidad, seguridad o pruebas al
-deduplicar. Commits de tipo `ci:` y ramas `ci/` son compatibles con las
-reglas compartidas.
+Reserve project-local `.agents/skills/` for workflows specific to the project. Leave shared rules and skills in the harness. Preserve local deployment, privacy, security and testing requirements when removing duplication. Shared conventions allow `ci:` commits and `ci/` branches.
 
-### Instalar en el entorno de Cloud
+<a name="instalar-en-el-entorno-de-cloud"></a>
 
-1. Crea un entorno privado para el proyecto desde **Settings → Codex Cloud →
-   Environments**. Mantén su repo como principal. Prepara por el conector
-   de GitHub autorizado o por una copia aprobada un checkout del harness
-   con sus objetos Git en disco. No añadas un segundo repositorio ni acceso
-   de red permanente si ya puedes poner la copia durante la preparación.
-2. Deja el checkout del harness en el commit exacto indicado en el manifiesto.
-   Comprueba y revisa ese commit y su instalador: no ejecutes código descargado
-   sin revisión, ni uses `main` ni un tag móvil.
-3. En el entorno de preparación (o su **Install script** revisado), usa Python
-   3 y Git preexistentes. `HARNESS_CHECKOUT` apunta al checkout preparado, no
-   al repo del producto. Estas órdenes se ejecutan desde la raíz del producto:
+### Install in the Cloud environment
 
-   ```sh
-   # Después de comprobar que el script coincide con el código revisado:
-   python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
-   # Ejecuta la instalación sólo después de revisar la previsualización:
-   python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
-   ```
+1. Create a private environment for the project in **Settings → Codex Cloud → Environments**. Keep the product repository as the primary checkout. Stage the reviewed harness with its Git objects via the authorized GitHub connector or an approved copy. When you can do this during setup, you can leave additional repositories and persistent network access disabled.
+2. Check out the exact commit from the manifest. Review the commit and installer before running any code. Avoid moving references such as `main` or a floating tag.
+3. Use the existing Git and Python 3 in the setup environment or its reviewed **Install script**. Set `HARNESS_CHECKOUT` to the prepared harness directory. From the product root, run the preview, review the output and then apply.
 
-### Inicio explícito de cada tarea en Codex Cloud
+```sh
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD"
+python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --apply
+```
 
-No des por hecho que la capa global aparezca en el contexto de la tarea. En
-el ensayo publicado, los archivos estaban presentes, pero ni las reglas
-globales ni la skill se descubrieron de forma nativa al empezar. Tampoco se
-pudo invocar Start skill directamente. La comprobación manual sí pudo leer
-los archivos preparados, el SHA completo y las instrucciones del proyecto.
+<a name="inicio-explícito-de-cada-tarea-en-codex-cloud"></a>
 
-Publica la configuración y abre una **tarea nueva**. Comprueba qué agentes
-expone la tarea antes de delegar. Desde la raíz del
-proyecto, ejecuta:
+### Start each Codex Cloud task
+
+Publish the environment configuration and open a **new task**. Check which agents the task exposes before delegating. From the project root, run the following command.
 
 ```sh
 python3 "$HARNESS_CHECKOUT/scripts/install-codex.py" --project "$PWD" --verify
 ```
 
-Después de verificar, pide a Codex que lea las reglas comunes y locales desde
-las rutas indicadas, y, cuando aplique, que abra `ship-change/SKILL.md` dentro
-de las skills comunes y siga sus referencias. Antes de editar, debe indicar
-el SHA completo, el número de ficheros verificados, una regla global y una
-regla específica. Si la comprobación falla, no avances alegando que Codex ya
-cargó el harness. No confundas `--verify` (comparar los bytes instalados) con
-leer las reglas en la conversación.
+In a Cloud trial the files were present even though automatic discovery missed the shared rules and skill at startup. The explicit check still exposed the installed paths, full commit SHA and project instructions.
 
-**Sin acceso de red durante la tarea:** esta comprobación no hace descargas.
-El checkout fijado **con sus objetos Git** y los archivos instalados deben
-estar disponibles en el entorno publicado; con sólo el manifiesto del
-proyecto no basta. Ejecuta el primer arranque en el proyecto piloto y confirma
-el montaje antes de ampliar el uso. Una republicación del entorno no modifica
-las tareas existentes.
+After verification, ask Codex to read the shared and local rules at the reported paths. For substantial work, open `ship-change/SKILL.md` in the shared skills directory and follow its references. Before editing, report the full SHA, verified file count, one shared rule and one project-specific rule. Stop and investigate a failed check. Verification compares file contents. The agent still needs to read and follow the instructions in the current conversation.
 
-### Comprobar la revisión del producto en Cloud
+**Offline tasks** require the pinned checkout with its Git objects and the installed profile in the published environment. The startup check downloads nothing. Test the setup on a pilot project before extending it to others. Republishing an environment leaves existing tasks unchanged.
 
-Verificar el pin del harness no verifica qué versión del producto tienes.
-Si la tarea no puede hacer `git fetch --all`, confirma desde el conector
-autorizado el repo canónico, el ref objetivo y su SHA vigente. Registra el
-origen y momento del refresco del snapshot, y comprueba que la base de trabajo
-local corresponde al SHA confirmado. El acceso del conector para esta
-verificación funciona fuera de la VM que ejecuta la tarea. Si la base no está
-confirmada o falta el commit debido, detente e informa antes de crear ramas
-o redactar o actualizar specs y planes. No se relajan controles de CI,
-seguridad o publicación.
+<a name="comprobar-la-revisión-del-producto-en-cloud"></a>
 
-## Diagnóstico por proyecto
+### Verify the product revision in Cloud
 
-En local y en Cloud, ejecuta `doctor` desde una copia revisada del arnés que
-contenga los objetos Git de la revisión del proyecto. La herramienta puede
-estar en un commit posterior, incluso si el proyecto aún usa la versión de
-seis skills sin perfiles TOML. El instalador sigue exigiendo el SHA exacto.
+Check the product revision separately from the harness pin. When a task cannot run `git fetch --all`, use the authorized connector to confirm the canonical repository, target ref and current SHA. Record the source and time of the snapshot refresh and verify that the local base matches the confirmed SHA. The connector can run outside the task VM.
+
+If the base is unconfirmed or the required commit is missing, stop and report the gap before creating a branch or writing or updating specifications and plans. All CI, security and publication controls still apply.
+
+<a name="diagnóstico-por-proyecto"></a>
+
+## Project diagnostics
+
+Run `doctor` from a reviewed harness checkout that contains the project's pinned Git objects. The diagnostics tool may come from a later commit, including when a project still uses the six-skill version without TOML profiles. The installer requires the exact pinned checkout.
 
 ```sh
-python3 scripts/harness.py doctor --project "$PROYECTO"
-# Para una instalación local sin manifiesto
-python3 scripts/harness.py doctor --revision "$REVISION" --home "$PERFIL"
+python3 scripts/harness.py doctor --project "$PROJECT"
+# For a local installation without a project manifest
+python3 scripts/harness.py doctor --revision "$REVISION" --home "$PROFILE"
 ```
 
-- `--home` es la carpeta que contiene `.codex/` y `.agents/`. Por defecto
-  se usa el directorio personal. El diagnóstico compara los archivos completos
-  y comprueba los enlaces a la guía de Codex en el `AGENTS.md` del proyecto.
-  Basta con remitir al manifiesto si prefieres evitar repetir el SHA.
-- Añade `--require node --require npm` si son los ejecutables que exige el
-  proyecto. Se comprueba su presencia en el PATH sin ejecutarlos. Verifica
-  por separado las versiones, las dependencias y las pruebas del proyecto.
-- El catálogo queda pendiente hasta que aportes lo que muestra la sesión con
-  `--visible-skills` y `--visible-agents`, cada lista separada por comas.
-  Una lista vacía se indica con `""`. Si falta una skill, abre la ruta que
-  indica el informe. Lee las reglas del proyecto, las comunes y, para cambios
-  de alcance, `ship-change/SKILL.md`. Confirma la disponibilidad de los agentes
-  en el cliente antes de delegar.
+- `--home` points to the directory containing `.codex/` and `.agents/`. It defaults to your home directory. Diagnostics compare full files and check Codex guide links in the project's `AGENTS.md`. A pointer to the manifest is enough if you prefer to avoid repeating the SHA.
+- Add `--require node --require npm` for projects that need those tools. This checks for executables on `PATH` without running them. Verify versions, dependencies and project tests separately.
+- To check the session catalog, pass comma-separated lists to `--visible-skills` and `--visible-agents`. Use `""` for an empty list. The check stays pending for omitted lists. If a skill is missing, open the path in the report. Read the project and shared rules, plus `ship-change/SKILL.md` for substantial changes. Confirm agent availability in the client before delegating.
 
-El código de salida es cero si pasan las comprobaciones solicitadas. Una lista
-aportada sólo confirma nombres. La verificación en disco tampoco demuestra
-que el cliente haya leído las reglas. Para comprobar los cinco enlaces y los
-recursos comunes de OpenCode, añade `--client opencode`. Se respeta
-`OPENCODE_CONFIG_DIR` salvo que indiques `--home`, que selecciona
-`$PERFIL/.config/opencode`. Usa `make check` para consultar el servicio real.
+A zero exit status means the requested checks passed. Catalog lists confirm names only. A matching profile on disk does not prove that the client loaded it.
 
-## Actualizaciones y alcance
+For OpenCode, add `--client opencode` to check the five links and shared resources. The tool honors `OPENCODE_CONFIG_DIR` unless you specify `--home`, which selects `$PROFILE/.config/opencode`. Run `make check` to query the live service.
 
-### Actualización asistida
+<a name="actualizaciones-y-alcance"></a>
 
-En local y en Cloud, trabaja con una copia Git del proyecto por vez. Mantén
-el perfil actual y guarda su SHA y procedencia. Desde una copia revisada del
-arnés que contenga ambos commits, asigna a `PROYECTO` la ruta de la copia
-del proyecto y a `NUEVA` el SHA completo de destino. Revisa antes el diff
-entre el commit del manifiesto y el de destino.
+## Updates and scope
+
+<a name="actualización-asistida"></a>
+
+### Preview the update
+
+Work on one project checkout at a time. Keep your active profile and record its SHA and source. In a reviewed harness checkout containing both commits, set `PROJECT` to the project root and `NEW_REVISION` to the full target SHA. Review the diff from the current pin to that commit.
 
 ```sh
-python3 scripts/harness.py doctor --project "$PROYECTO"
-python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA"
+python3 scripts/harness.py doctor --project "$PROJECT"
+python3 scripts/harness.py update --project "$PROJECT" --to "$NEW_REVISION"
 ```
 
-La vista previa compara los archivos gestionados en ambos commits. `+`
-indica altas, `-` bajas y `~` cambios. El parche sólo sustituye el SHA de
-`.harness-lock.json` y los enlaces a la guía de Codex que duplican el pin en
-`AGENTS.md`. Al cambiar entre `docs/codex-cloud.md` y `docs/codex.md` conserva
-los fragmentos `#…`. Comprueba que las secciones siguen existiendo. Si ya hay
-un enlace que contradice el manifiesto, resuelve la discrepancia primero.
+The preview compares managed files in both commits. It marks additions with `+`, removals with `-` and changes with `~`. The patch changes only the SHA in `.harness-lock.json` and Codex guide URLs that repeat the pin in `AGENTS.md`. It preserves `#…` fragments when moving between `docs/codex-cloud.md` and `docs/codex.md`. Confirm that the sections still exist. Resolve any conflict between a guide link and the manifest first.
 
-### Ensayar en una copia limpia
+<a name="ensayar-en-una-copia-limpia"></a>
 
-Elige una carpeta nueva fuera de los dos repositorios y de los perfiles.
-Mantén privado el ensayo, porque el parche puede incluir instrucciones del
-proyecto. Tanto el manifiesto como `AGENTS.md` deben estar versionados y sin
-cambios pendientes. La opción `--whitespace=nowarn` evita que la configuración
-de Git elimine espacios de Markdown al aplicar o revertir el parche.
+### Rehearse on a clean copy
+
+Use a fresh directory outside both repositories and profiles. Keep it private because the patch can contain project instructions. Both the manifest and `AGENTS.md` must be tracked and clean. The `--whitespace=nowarn` option preserves Markdown spacing while applying or reversing the patch.
 
 ```sh
-ENSAYO="$(mktemp -d)/ensayo"
-python3 scripts/harness.py update --project "$PROYECTO" --to "$NUEVA" --prepare "$ENSAYO"
-cat "$ENSAYO/project.patch"
-git -C "$PROYECTO" apply --whitespace=nowarn --check "$ENSAYO/project.patch"
+TRIAL="$(mktemp -d)/trial"
+python3 scripts/harness.py update --project "$PROJECT" --to "$NEW_REVISION" --prepare "$TRIAL"
+cat "$TRIAL/project.patch"
+git -C "$PROJECT" apply --whitespace=nowarn --check "$TRIAL/project.patch"
 ```
 
-`--prepare` crea el parche y verifica un perfil independiente con los datos
-del commit de destino. El proyecto, el perfil activo y los enlaces de
-OpenCode quedan intactos. Si ya está fijada la revisión solicitada, no se
-genera nada. Tras revisar el parche, aplícalo en la copia de prueba.
+The `--prepare` step creates the patch and verifies a separate profile using the target commit. Your project, active profile and OpenCode links stay untouched. If the project already uses the requested revision, there is no patch to apply. Otherwise, review the patch and apply it in the test checkout.
 
 ```sh
-git -C "$PROYECTO" apply --whitespace=nowarn "$ENSAYO/project.patch"
-python3 scripts/harness.py doctor --project "$PROYECTO" --home "$ENSAYO/profile"
+git -C "$PROJECT" apply --whitespace=nowarn "$TRIAL/project.patch"
+python3 scripts/harness.py doctor --project "$PROJECT" --home "$TRIAL/profile"
 ```
 
-Ejecuta los controles propios del proyecto. Para deshacer el ensayo antes de
-integrarlo, revierte sólo el parche revisado y verifica el perfil original.
+Run the project's own checks. To undo the rehearsal before integration, reverse only the reviewed patch and verify the original profile.
 
 ```sh
-git -C "$PROYECTO" apply --whitespace=nowarn -R --check "$ENSAYO/project.patch"
-git -C "$PROYECTO" apply --whitespace=nowarn -R "$ENSAYO/project.patch"
-python3 scripts/harness.py doctor --project "$PROYECTO"
+git -C "$PROJECT" apply --whitespace=nowarn -R --check "$TRIAL/project.patch"
+git -C "$PROJECT" apply --whitespace=nowarn -R "$TRIAL/project.patch"
+python3 scripts/harness.py doctor --project "$PROJECT"
 ```
 
-### Adoptar el cambio
+<a name="adoptar-el-cambio"></a>
 
-Con el ensayo en verde, lleva el cambio de pin a una PR propia del proyecto.
-Prepara un perfil limpio con el checkout en el SHA exacto y verifica la
-instalación antes de usarlo. En local, abre una sesión nueva. En Cloud,
-verifica antes de republicar el entorno y comprueba el arranque en una tarea
-nueva. Las tareas existentes conservan su estado. Para volver atrás después
-de integrar, repite el proceso indicando el SHA anterior como destino.
+### Adopt the update
 
-### Límites
+After a successful rehearsal, submit the pin change in a dedicated project pull request. Prepare a clean profile from the exact target checkout and verify it before use. Start a new local session. In Cloud, verify before republishing the environment and check startup in a new task. Existing tasks keep their state. To roll back after integration, repeat this process with the previous SHA as the target.
 
-- Incorpora primero proyectos activos y con autorización. No reactives proyectos
-  archivados o antiguos ni cambies sus automatizaciones para desplegar el arnés.
-- Para explorar el catálogo de Matt Pocock, revisa contenido y licencia, fija
-  una revisión y prueba una skill por vez si cubre una necesidad real. Las
-  publicaciones en un tracker requieren autorización propia.
+<a name="límites"></a>
 
-Fuentes de OpenAI: [Entornos en la nube](https://learn.chatgpt.com/docs/environments/cloud-environments),
-[descubrimiento de AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
-y [ubicaciones de skills](https://learn.chatgpt.com/docs/build-skills).
+### Scope limits
+
+- Start with active projects where you have permission. Keep archived projects and their automations untouched.
+- Before adopting an optional skill from Matt Pocock's catalog, review the content and license, pin a revision and try one skill at a time for a concrete need. Publishing to an issue tracker requires separate authorization.
+
+OpenAI references — [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments), [AGENTS.md discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) and [skill locations](https://learn.chatgpt.com/docs/build-skills).
