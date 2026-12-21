@@ -15,8 +15,8 @@ proyectos:
 
 | Qué | Para qué |
 |---|---|
-| Agente `developer` | Lleva un cambio de principio a fin: test antes que código, `@linked` sincronizado, docs y gate en verde |
-| Agente `reviewer` | Revisa un diff en busca de bugs, tests que faltan y docs desincronizadas. Solo lectura: `edit` denegado y `shell` limitado a `git` |
+| Agente `developer` | Implementa, refactoriza y verifica el cambio con pruebas y documentación sincronizada |
+| Agente `reviewer` | Revisa en solo lectura. Tiene denegadas la edición y la delegación. La shell admite dos consultas concretas de `git diff` |
 | Agente `janitor` | Limpia lo que deja una rama mergeada: worktree, rama local, rama remota y sesiones. Borra, así que primero informa |
 | Skill `ship-change` | El SDD completo (spec → plan → tareas con briefs → review → ledger) para cambios grandes |
 | Comando `/ship` | Arranca el bucle con el estado de git ya en el prompt |
@@ -37,6 +37,17 @@ editar y verifica el resultado en el punto de entrada real. Para cambios
 sustanciales usa `ship-change`; las skills `tdd`, `diagnosing-bugs`,
 `codebase-design`, `code-review` y `verification` son el flujo común.
 No dependas de lanzadores ni de nombres de agente para ejecutar ese flujo.
+
+Al empezar cada tarea de desarrollo, sigue `Dependency maintenance` de
+`verification`. Comprueba versiones y avisos de seguridad por separado.
+Repite la comprobación si cambian las dependencias e informa de lo pendiente.
+Mantén las actualizaciones en cambios propios y dentro del alcance autorizado.
+
+Antes de añadir lógica, busca si ya existe la misma regla. Con las pruebas
+en verde, aplica `code-review`. El revisor trabaja en solo lectura. Quien
+implementa refactoriza lo necesario, repite las pruebas y devuelve el diff
+a revisión. Si falta un revisor independiente, identifica la autorrevisión.
+Cuando se pida solo una revisión, entrega los hallazgos sin editar.
 
 Actualiza la documentación enlazada desde el código y ejecuta los controles
 reales del proyecto. Separa lo comprobado de lo pendiente. No publiques,
