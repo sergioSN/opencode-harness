@@ -45,7 +45,9 @@ Carga el skill local `tdd`.
 
 ### 2. Implementa
 
-Código pequeño y con intención. Sin refactors oportunistas que nadie pidió.
+Busca primero si ya existe la regla que vas a implementar. Con las pruebas
+en verde, aplica `code-review`. Te corresponde refactorizar lo que afecte
+al cambio y devolver el diff y las pruebas al revisor para comprobarlo.
 
 ### 3. Sincroniza `@linked`
 

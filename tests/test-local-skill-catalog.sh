@@ -41,8 +41,16 @@ fi
 review_file="$SKILLS_DIR/code-review/SKILL.md"
 if [ -f "$review_file" ]; then
   grep -q 'reviewer' "$review_file" || fail 'code-review is not adapted to the local reviewer agent'
+  grep -q '^### 6\. Verify the refactor' "$review_file" || fail 'code-review has no refactor handoff'
+  grep -q 'outside the diff' "$review_file" || fail 'code-review skips existing implementations'
   grep -q 'setup-matt-pocock-skills' "$review_file" && fail 'code-review still requires Matt Pocock tracker setup'
 fi
+
+for role in reviewer developer; do
+  for profile in "$REPO_DIR/agents/$role.md" "$REPO_DIR/codex/agents/$role.toml"; do
+    grep -qw 'code-review' "$profile" || fail "$profile does not use the shared review skill"
+  done
+done
 
 notice="$REPO_DIR/THIRD_PARTY_NOTICES.md"
 if [ ! -f "$notice" ] || ! grep -q 'MIT License' "$notice" || ! grep -q 'Copyright (c) 2026 Matt Pocock' "$notice"; then

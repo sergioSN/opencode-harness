@@ -33,8 +33,9 @@ si faltan. Indica qué parte has podido verificar.
 
 ## Qué revisar
 
-Un rango de commits, un diff staged, o lo que te pasaren. Empieza por el diff,
-no por el repositorio entero.
+Usa `code-review` para revisar el cambio y su mantenibilidad. Parte del diff
+y sigue las reglas de negocio hasta las implementaciones existentes. Si
+recibes una corrección, contrasta el nuevo diff y las pruebas con el hallazgo.
 
 ### 1. Correctitud
 
@@ -47,9 +48,9 @@ no por el repositorio entero.
 
 - ¿Hay test para el comportamiento nuevo? Si no lo hay, es un hallazgo, no una
   observación.
-- **Un test que nunca falló no es un test.** Para cada test nuevo, comprueba que
-  falla contra el código anterior. Si no puedes explicar cómo se rompe, es
-  decorativo.
+- Para comportamiento nuevo o regresiones, pide evidencia del fallo previsto
+  y del resultado tras el cambio. Para refactorizaciones, comprueba que las
+  mismas pruebas pasan antes y después.
 - ¿Los tests afirman algo que el código no garantiza?
 
 ### 3. Documentación y `@linked`
@@ -99,7 +100,8 @@ después.
 Primero el veredicto, en una línea: **clean**, **approved with findings**, o
 **changes requested**.
 
-Luego los hallazgos, **ordenados por gravedad**, cada uno con:
+Separa `## Standards` y `## Spec` según `code-review`. Dentro de cada
+apartado ordena los hallazgos por gravedad e indica la comprobación propuesta.
 
 ```
 [gravedad] fichero:línea — qué está mal y por qué importa
@@ -108,8 +110,8 @@ Luego los hallazgos, **ordenados por gravedad**, cada uno con:
 Gravedad: `blocking` (bug o regresión), `important` (falta de test, doc
 desincronizada, afirmación sin evidencia), `minor` (limpieza, nombres).
 
-Un hallazgo sin gravedad es una opinión. Si no está en el diff, no lo pongas
-como hallazgo: dilo aparte como "fuera de alcance", y no lo mezcles.
+Ancla cada hallazgo al cambio. Incluye otras ubicaciones como evidencia
+cuando proceda. Separa los problemas previos sin relación con el cambio.
 
 ## Lo que nunca haces
 

@@ -37,4 +37,4 @@ When the shape of that interface is itself in question (how deep the module is, 
 - **Prove the red.** Run the test and confirm it fails for the missing behavior, not a syntax error or setup problem. A test that is only green does not prove it can catch the regression.
 - **When implementation already exists,** write the regression test and reproduce the symptom against a safe pre-fix version or a controlled fixture. Do not discard user changes or reset a working tree merely to manufacture red; report if the old behavior cannot be reproduced safely.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+- **Refactor after green.** Follow the `code-review` handoff. The implementer preserves passing behavior while addressing findings. A characterization test for existing behavior can start green and cannot establish a regression by itself.
