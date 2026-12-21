@@ -41,7 +41,25 @@ fi
 review_file="$SKILLS_DIR/code-review/SKILL.md"
 if [ -f "$review_file" ]; then
   grep -q 'reviewer' "$review_file" || fail 'code-review is not adapted to the local reviewer agent'
+  grep -q '^### 6\. Verify the refactor' "$review_file" || fail 'code-review has no refactor handoff'
+  grep -q 'outside the diff' "$review_file" || fail 'code-review skips existing implementations'
+  grep -q 'Dependency maintenance.*verification' "$review_file" || fail 'code-review skips dependency evidence'
   grep -q 'setup-matt-pocock-skills' "$review_file" && fail 'code-review still requires Matt Pocock tracker setup'
+fi
+
+for role in reviewer developer; do
+  for profile in "$REPO_DIR/agents/$role.md" "$REPO_DIR/codex/agents/$role.toml"; do
+    grep -qw 'code-review' "$profile" || fail "$profile does not use the shared review skill"
+  done
+done
+
+verification_file="$SKILLS_DIR/verification/SKILL.md"
+if [ -f "$verification_file" ]; then
+  grep -q '^## Dependency maintenance' "$verification_file" || fail 'missing development dependency check'
+  grep -q 'npm outdated' "$verification_file" || fail 'missing version check'
+  grep -q 'npm audit' "$verification_file" || fail 'missing advisory check'
+  grep -q 'advisory source was actually consulted' "$verification_file" || fail 'trusts an empty offline audit'
+  grep -q 'even when nothing changes' "$verification_file" || fail 'dependency report only covers upgrades'
 fi
 
 notice="$REPO_DIR/THIRD_PARTY_NOTICES.md"

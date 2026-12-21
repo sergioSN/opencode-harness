@@ -14,11 +14,11 @@ The local reviewer evaluates both axes separately and aggregates the findings wi
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Use the requested base or the task's verified starting revision. Ask if the comparison is ambiguous. The coordinator prepares the evidence before handing it to the reviewer.
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the reviewer agent.
+Confirm the base resolves and the comparison covers the requested work. For work in progress include the relevant staged and unstaged changes and any new files in scope. Exclude unrelated local work and secrets. Flag missing evidence instead of approving an empty comparison.
 
 ### 2. Identify the spec source
 
@@ -41,8 +41,9 @@ On top of whatever the repo documents, the Standards axis always carries the **s
 
 Each smell reads *what it is* → *how to fix*; match it against the diff:
 
-- **Mysterious Name**: a function, variable, or type whose name doesn't reveal what it does or holds. → rename it; if no honest name comes, the design's murky.
-- **Duplicated Code**: the same logic shape appears in more than one hunk or file in the change. → extract the shared shape, call it from both.
+- **Mysterious Name**: a name hides a domain rule, unit or side effect. Suggest a concrete name from the project's vocabulary and check callers before renaming a public symbol.
+- **Duplicated Code**: search outside the diff for the same decision. Follow callers, domain terms and existing helpers. Cite both locations and explain why they must change together. Prefer the existing interface or a small shared implementation. Keep similar expressions separate when the rules can evolve independently.
+- **Tangled control flow**: nested branches mix decisions, state changes and I/O. Trace a path that is hard to verify. Suggest a guard clause or isolate one decision where that makes the path clearer.
 - **Feature Envy**: a method that reaches into another object's data more than its own. → move the method onto the data it envies.
 - **Data Clumps**: the same few fields or params keep travelling together (a type wanting to be born). → bundle them into one type, pass that.
 - **Primitive Obsession**: a primitive or string standing in for a domain concept that deserves its own type. → give the concept its own small type.
@@ -60,7 +61,8 @@ Use the configured read-only `reviewer` agent when available. Otherwise, use an 
 
 The review request should include:
 
-- The full diff command and commit list.
+- The actual diff, how it was obtained, the commit list and relevant test results.
+- For development work, the **Dependency maintenance** evidence from `verification`. Check affected roots, unresolved risks and any lockfile drift.
 - The standards-source files found in step 3 and the smell baseline above.
 - The spec contents or path, when available.
 - A requirement to report concrete findings with file/line references, distinguish standards violations from judgement calls, identify missing or partial spec requirements and scope creep, and state `no spec available` when appropriate.
@@ -70,6 +72,16 @@ The review request should include:
 Present a one-line verdict first. Then report findings under `## Standards` and `## Spec` headings, preserving the distinction between the two axes. Each finding names severity and file/line. If there are no findings on an axis, say so. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+### 6. Verify the refactor
+
+The `reviewer` reports the risk, smallest useful change and a check for each actionable finding. A review-only request ends here. The reviewer never edits or delegates fixes.
+
+For implementation work, the coordinator returns in-scope findings to the `developer` or current implementer.
+
+1. Establish passing tests at the public boundary. If coverage is missing, add a characterization test for intended existing behavior. For a bug, follow `tdd` and reproduce it first.
+2. Refactor one concern at a time after green. Preserve behavior and public contracts. Keep unrelated cleanup separate and explain any finding left open.
+3. Rerun the same checks without weakening assertions, then run the project's gates. Return the updated diff and evidence for another read-only review using step 4. Record what was resolved, what remains and whether the review was independent.
 
 ## Why two axes
 

@@ -34,11 +34,17 @@ OpenCode reads Markdown profiles. The Codex adapter installs the corresponding T
 
 | Agent | Role |
 | --- | --- |
-| `developer` | Reproduces the problem, writes tests, implements the change, updates the documentation and verifies the result. |
-| `reviewer` | Reviews diffs for bugs, missing tests, unrelated changes in a commit and unsupported claims. **Read-only.** |
+| `developer` | Writes tests, implements the change, refactors once tests pass, updates documentation and verifies the result. |
+| `reviewer` | Reviews the change and any fixes for bugs, duplication, unclear names, missing tests and unsupported claims. **Read-only.** |
 | `janitor` | Identifies merged branches and worktrees that can be removed and requests confirmation before cleanup. In OpenCode it can also clean up associated sessions. |
 
 Keep project-specific commands, business rules and restrictions in the project's own `AGENTS.md`. Agents read that file and the project's build files to identify the right checks and explain where they found them.
+
+### Code quality and dependencies
+
+At the start of each development task, the agent follows [verification](skills/verification/SKILL.md#dependency-maintenance) to check for newer versions and known advisories separately. If a source is unavailable, the agent reports what remains unverified. Authorized updates are tested in separate changes. The harness does not enable bots or schedule periodic jobs.
+
+With [code-review](skills/code-review/SKILL.md), the reviewer compares new logic with existing code. For example, if a new shipping calculation duplicates a rate already defined in a function, `reviewer` points to both locations. The `developer` reuses that function, reruns the same tests and returns the change for review. A review-only request ends with the findings and leaves files untouched.
 
 <a name="instalar"></a>
 

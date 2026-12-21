@@ -13,7 +13,7 @@ el comando de prueba, reproduce el síntoma y comprueba el arreglo. Las skills
 son guías para cada paso, desde el diagnóstico hasta la verificación. Para un
 cambio de mayor alcance, `ship-change` organiza la especificación, el plan, las
 tareas y la revisión. En OpenCode puedes iniciar ese flujo con `/ship <feature>`.
-En Codex local puedes pedir «Usa la skill `ship-change` para este cambio».
+En Codex local y Cloud puedes pedir «Usa la skill `ship-change` para este cambio».
 
 ## Qué contiene
 
@@ -34,14 +34,29 @@ en Markdown y el adaptador de Codex instala sus equivalentes en TOML.
 
 | Agente | Qué hace |
 |---|---|
-| `developer` | Lleva un cambio de principio a fin: test antes que código, docs sincronizadas, verde al terminar. |
-| `reviewer` | Revisa un diff: bugs, tests que faltan, commits no atómicos, afirmaciones sin cifras detrás. **Solo lectura.** |
+| `developer` | Implementa el cambio, refactoriza con las pruebas en verde, actualiza la documentación y verifica el resultado. |
+| `reviewer` | Revisa en **solo lectura**. Señala errores, duplicaciones, nombres confusos, pruebas ausentes y afirmaciones sin evidencia. Vuelve a revisar las correcciones. |
 | `janitor` | Tras integrar una rama, identifica las ramas y los worktrees que se pueden eliminar y pide confirmación antes de borrarlos. En OpenCode también puede limpiar las sesiones asociadas. |
 
 El flujo global define el método, no los comandos de tu proyecto: cada agente
 descubre los tests leyendo tu `AGENTS.md` y tu `Makefile`, y dice de dónde los
 ha sacado. Lo específico se queda en el `AGENTS.md` de cada repo, que es la
 fuente de verdad del proyecto.
+
+### Calidad del código y dependencias
+
+Al empezar una tarea de desarrollo, el agente sigue la guía
+[verification](skills/verification/SKILL.md#dependency-maintenance) y
+comprueba por separado qué versiones han quedado atrás y cuáles tienen
+avisos de seguridad. Si falta acceso a una fuente, queda constancia de lo
+que no se pudo comprobar. Las actualizaciones autorizadas se prueban en
+cambios separados. El arnés no activa bots ni programa tareas periódicas.
+
+Con [code-review](skills/code-review/SKILL.md), el revisor compara el cambio
+con el código existente. Si un cálculo de envío repite una tarifa que ya tiene su
+propia función, `reviewer` señala ambas ubicaciones. `developer` reutiliza
+la función, repite las mismas pruebas y devuelve el cambio a revisión.
+Si pides solo una revisión, recibes el informe sin cambios en los archivos.
 
 ## Instalar
 
