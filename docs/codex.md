@@ -8,6 +8,8 @@ Both environments use the same adapter. For a local profile, choose a reviewed c
 
 <a name="preparación-común"></a>
 
+The [Claude Code](claude.md) pilot is separate; Codex remains the default client.
+
 ## Prerequisites
 
 You need Git, Python 3 and a checkout of the [canonical harness repository](https://github.com/sergioSN/ai-dev-harness) with its Git objects. Verify the source of the checkout and the full SHA of the reviewed commit before running the installer.

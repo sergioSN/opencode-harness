@@ -34,11 +34,11 @@ class MakeTests(unittest.TestCase):
         self.assertIn("ai-dev-harness", help_text)
         self.assertEqual(help_text, self.command(ROOT, "make", "help"))
         docs = self.command(ROOT, "make", "docs")
-        for guide in ("docs/skill-catalog.md", "docs/skill-catalog.es.md"):
+        for guide in ("docs/skill-catalog.md", "docs/skill-catalog.es.md", "docs/claude.md", "docs/claude.es.md"):
             self.assertIn(guide, docs)
         self.command(ROOT, "make", "help", "PROJECT=$(error expansion)", "REVISION=$(error expansion)")
         seen = {}
-        for stem in ("README", "docs/codex", "docs/skill-bundle",
+        for stem in ("README", "docs/codex", "docs/claude", "docs/skill-bundle",
                      "docs/skill-catalog", "CONTRIBUTING"):
             for suffix in (".md", ".es.md"):
                 path = ROOT / (stem + suffix)

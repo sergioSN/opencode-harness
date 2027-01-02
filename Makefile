@@ -1,4 +1,4 @@
-# ai-dev-harness for Codex, OpenCode and OpenChamber.
+# ai-dev-harness for Codex, Claude Code, OpenCode and OpenChamber.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
@@ -28,6 +28,8 @@ override REVISION_SOURCE := $(origin REVISION)
 override export PROJECT := $(value PROJECT)
 override export REVISION := $(value REVISION)
 override export PROFILE := $(value PROFILE)
+CLIENT ?= codex
+override export CLIENT := $(value CLIENT)
 override export APPLY := $(value APPLY)
 override export BUNDLE := $(value BUNDLE)
 override export SKILL := $(value SKILL)
@@ -68,10 +70,11 @@ CHECK_PROJECT = @test -n "$$PROJECT" && [[ "$$PROJECT" != -* ]] || { \
 .PHONY: docs quickstart preview install verify profile-doctor catalog catalog-check bundle bundle-verify
 help:
 	@printf '%s\n' 'ai-dev-harness  |  make help for commands  |  make docs for guides' \
-	  'Codex local / Cloud' \
+	  'Codex local / Cloud and Claude Code (local)' \
 	  '  quickstart   disposable profile with verification and diagnosis' \
 	  '  preview / install APPLY=1 / verify / profile-doctor' \
 	  '    PROFILE=existing-directory and PROJECT=locked-project or REVISION=full-SHA' \
+	  '    CLIENT=codex (default) or claude' \
 	  'Offline skill catalog' \
 	  '  catalog      export JSON for HEAD without installing skills' \
 	  '  catalog-check REVISION=reviewed-full-SHA < snapshot.json' \
@@ -86,6 +89,7 @@ help:
 
 docs:
 	@printf '%s\n' 'README.md / README.es.md' 'docs/codex.md / docs/codex.es.md' \
+	  'docs/claude.md / docs/claude.es.md' \
 	  'NOTES.md / NOTAS.md' 'docs/skill-bundle.md / docs/skill-bundle.es.md' \
 	  'docs/skill-catalog.md / docs/skill-catalog.es.md' \
 	  'CONTRIBUTING.md / CONTRIBUTING.es.md'
@@ -105,14 +109,14 @@ quickstart:
 	profile=$$(mktemp -d /tmp/ai-dev-harness.XXXXXXXX); \
 	trap 'rm -rf -- "$$profile"' EXIT; \
 	rev=$$(git rev-parse HEAD); \
-	python3 -B scripts/install-codex.py --revision "$$rev" --home "$$profile" --apply; \
-	python3 -B scripts/install-codex.py --revision "$$rev" --home "$$profile" --verify; \
-	python3 -B scripts/harness.py doctor --revision "$$rev" --home "$$profile"
+	python3 -B scripts/install-codex.py --client="$$CLIENT" --revision "$$rev" --home "$$profile" --apply; \
+	python3 -B scripts/install-codex.py --client="$$CLIENT" --revision "$$rev" --home "$$profile" --verify; \
+	python3 -B scripts/harness.py doctor --client="$$CLIENT" --revision "$$rev" --home "$$profile"
 
 preview install verify profile-doctor:
 	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
 	test -d "$$PROFILE" || { echo 'Set PROFILE to an existing directory' >&2; exit 2; }; \
-	args=(--home="$$PROFILE"); \
+	args=(--home="$$PROFILE" --client="$$CLIENT"); \
 	if [[ -n "$$PROJECT" ]]; then args+=(--project="$$PROJECT"); fi; \
 	if [[ -n "$$REVISION" ]]; then args+=(--revision="$$REVISION"); fi; \
 	case "$@" in \

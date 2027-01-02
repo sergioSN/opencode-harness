@@ -1,8 +1,8 @@
 # ai-dev-harness
 
-[Español](README.es.md) · [Codex](docs/codex.md) · [OpenCode](NOTES.md#opencode-setup-guide)
+[Español](README.es.md) · [Codex](docs/codex.md) · [Claude Code](docs/claude.md) · [OpenCode](NOTES.md#opencode-setup-guide)
 
-A reusable workflow for AI coding agents to implement, test and review changes in Codex and OpenCode.
+A reusable workflow for AI coding agents to implement, test and review changes in Codex, OpenCode and Claude Code (local pilot).
 
 If you switch between repositories or work with several agents, you can share a review process while keeping each project's commands and constraints in its own `AGENTS.md`.
 
@@ -48,6 +48,7 @@ The trial installs, verifies and diagnoses a temporary profile, then removes it.
 | --- | --- |
 | [Local Codex and Windows](docs/codex.md#install-locally) | Preview with `make preview PROFILE="$HOME" REVISION="$(git rev-parse HEAD)"`. |
 | [Codex Cloud](docs/codex.md#project-files) | Pin a commit per project. Verify the profile at task startup. |
+| [Claude Code](docs/claude.md) | Try a local profile with `make quickstart CLIENT=claude`; verify the live session separately. |
 | [OpenCode](NOTES.md#opencode-setup-guide) | Review [the configuration](opencode.jsonc). `make setup` changes global links and installs tools. |
 | [OpenChamber](NOTES.md#launch-opencode-and-openchamber) | Use the connected OpenCode catalog. |
 

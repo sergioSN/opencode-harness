@@ -8,6 +8,8 @@ el recorrido que corresponda:
 - **En tu equipo**, sigue la [instalación en Codex local](#instalación-en-codex-local) y abre una sesión nueva.
 - **En Codex Cloud**, empieza por el [contrato del proyecto](#contrato-de-un-proyecto), prepara el entorno y verifica el arnés al abrir cada tarea.
 
+El piloto para [Claude Code](claude.es.md) es independiente; Codex sigue siendo el cliente predeterminado.
+
 ## Preparación común
 
 Necesitas Git, Python 3 y un checkout del repositorio canónico del arnés con

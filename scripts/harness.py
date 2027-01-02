@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 
 sys.dont_write_bytecode = True
 from harness_profile import (
-    AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide, codex_roles,
-    git, guide_suffix, managed_files, manifest_revision, profile_revision, read_files,
+    AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide,
+    git, guide_suffix, managed_files, manifest_revision, profile_paths, profile_revision, profile_roles, read_files,
     resolve_revision, skill_files, verify_profile, write_files,
 )
 
@@ -115,11 +115,12 @@ def diagnose(args, report, emit):
         skills = config / "skills"
         roles = AGENTS
     else:
-        config = home / ".codex"
-        skills = home / ".agents/skills"
+        rules, _, skills = profile_paths(home, args.client)
         with diagnostic_stage(report, "git_objects"):
-            roles = codex_roles(revision)
-    emit(f"Reglas comunes: {config / 'AGENTS.md'}")
+            roles = profile_roles(revision, args.client)
+    if args.client == "opencode":
+        rules = config / "AGENTS.md"
+    emit(f"Reglas comunes: {rules}")
     emit(f"Skills de la revisión: {', '.join(SKILLS)}")
     emit(f"Agentes de la revisión: {', '.join(roles) or 'sin perfiles TOML'}")
     emit(f"Lectura explícita: {skills / 'ship-change/SKILL.md'}")
@@ -150,8 +151,8 @@ def diagnose(args, report, emit):
         if args.client == "opencode":
             count = check_opencode(revision, config, emit)
         else:
-            emit(f"Revisión del perfil: {profile_revision(home)}")
-            count = verify_profile(home, managed_files(revision, home))
+            emit(f"Revisión del perfil: {profile_revision(home, args.client)}")
+            count = verify_profile(home, managed_files(revision, home, args.client), args.client)
         report["installation"] = "verified"
         report["manual_fallback"] = missing
         emit(f"Perfil verificado en disco: {count} ficheros de {revision}")
@@ -225,7 +226,9 @@ def profile_roots():
     opencode = {home / ".config/opencode"}
     if os.environ.get("OPENCODE_CONFIG_DIR"):
         opencode.add(Path(os.environ["OPENCODE_CONFIG_DIR"]))
-    configs = {home / ".agents", home / ".codex", *opencode}
+    configs = {home / ".agents", home / ".codex", home / ".claude", *opencode}
+    if os.environ.get("CLAUDE_CONFIG_DIR"):
+        configs.add(Path(os.environ["CLAUDE_CONFIG_DIR"]))
     if os.environ.get("CODEX_HOME"):
         configs.add(Path(os.environ["CODEX_HOME"]))
     # link.sh can point to another checkout, distinct from the tool's ROOT.
@@ -242,7 +245,7 @@ def new_destination(project, destination):
         raise ValueError("elige un destino fuera del proyecto y del arnés")
     configs = profile_roots()
     for path in (destination, *destination.parents):
-        if (path.name in (".codex", ".agents", ".git")
+        if (path.name in (".codex", ".agents", ".claude", ".git")
                 or path.parts[-2:] == (".config", "opencode")
                 or path in configs):
             raise ValueError(f"elige un destino fuera de {path}")
@@ -300,7 +303,7 @@ def main():
     check = commands.add_parser("doctor", help="comprobar la instalación sin escribir")
     check.add_argument("--project", type=Path, help="raíz del proyecto con .harness-lock.json")
     check.add_argument("--revision", help="SHA revisado para un perfil local sin proyecto")
-    check.add_argument("--client", choices=("codex", "opencode"), default="codex")
+    check.add_argument("--client", choices=("codex", "opencode", "claude"), default="codex")
     check.add_argument("--home", type=Path, help="raíz del perfil (por defecto, la del usuario)")
     check.add_argument("--require", action="append", default=[], metavar="BIN",
                        help="localizar un ejecutable del proyecto (repetible)")
