@@ -127,7 +127,10 @@ base ref. Before status it rejects local/worktree configuration with includes
 or clean/process/smudge filters and uninspected submodules (gitlinks), since
 status could otherwise run configured code. Global/system settings and Git
 environment redirects are ignored; trustctime, checkStat and ignoreStat are
-fixed to avoid hiding same-mtime changes. Rejects `info/grafts`, which could
+fixed to avoid hiding same-mtime changes; filemode and symlinks are forced true
+to avoid hiding POSIX changes. This can conservatively block filesystems without
+those attributes; the pilot requires a filesystem that supports them. Rejects
+`info/grafts`, which could
 change apparent ancestry. Use a trusted Git executable/PATH and checkout/config
 without concurrent writers. It rechecks the snapshot at the end. Use reviewed Git configuration;
 this is not a sandbox for untrusted repositories nor a guarantee against

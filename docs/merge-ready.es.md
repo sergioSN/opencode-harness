@@ -131,7 +131,10 @@ assume-unchanged/skip-worktree y refs simbólicas. Antes de status, rechaza
 configuración local/worktree con includes o filtros clean/process/smudge
 y submódulos no inspeccionados (gitlinks), pues status podría ejecutar código
 configurado. Git global/sistema y redirecciones de entorno no se utilizan;
-fija trustctime, checkStat e ignoreStat para no ocultar cambios con mtime.
+fija trustctime, checkStat e ignoreStat para no ocultar cambios con mtime;
+filemode y symlinks se fuerzan a true para no ocultar cambios POSIX. Esto puede
+bloquear conservadoramente checkouts en sistemas de archivos sin esos atributos;
+el piloto requiere un entorno que los soporte.
 Rechaza `info/grafts`, que podría alterar la ascendencia aparente. Ejecuta
 con un PATH/binario Git de confianza y un checkout/configuración sin escritores
 concurrentes.

@@ -210,6 +210,20 @@ class ReadyTests(unittest.TestCase):
         os.utime(self.file, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
         self.assertIn("dirty_tree", self.reasons(status=1))
 
+    def test_config_cannot_hide_posix_mode_or_symlink_change(self):
+        self.git("config", "core.filemode", "false")
+        self.file.chmod(0o755)
+        self.assertIn("dirty_tree", self.reasons(status=1))
+        self.file.chmod(0o644)
+        link = self.project / "example-link"
+        link.symlink_to("example.txt")
+        self.git("add", "example-link")
+        self.git("commit", "-qm", "link")
+        self.git("config", "core.symlinks", "false")
+        link.unlink()
+        link.write_text("example.txt")
+        self.assertIn("dirty_tree", self.reasons(status=1))
+
     def test_uninspected_submodule_rejected_before_status(self):
         self.git("update-index", "--add", "--cacheinfo", f"160000,{self.base},nested")
         self.git("commit", "-qm", "gitlink")

@@ -208,7 +208,8 @@ def run_git(project, *args):
     return subprocess.run(["git", "--no-optional-locks", "--no-replace-objects", "-C", str(project),
                            "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
                            "-c", "core.trustctime=true", "-c", "core.checkStat=default",
-                           "-c", "core.ignoreStat=false", *args],
+                           "-c", "core.ignoreStat=false", "-c", "core.filemode=true",
+                           "-c", "core.symlinks=true", *args],
                           env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
 
 
