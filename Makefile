@@ -118,7 +118,7 @@ guard quality-gate thread-watch thread-watch-demo:
 merge-ready:
 	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
 	test -n "$$PROJECT" && test -n "$$MERGE_CONTRACT" && test -n "$$MERGE_CONTRACT_SHA256" && test -n "$$MERGE_EVIDENCE" || { echo 'Set PROJECT, MERGE_CONTRACT, MERGE_CONTRACT_SHA256 and MERGE_EVIDENCE' >&2; exit 2; }; \
-	exec python3 -B scripts/merge_ready.py --project="$$PROJECT" --contract="$$MERGE_CONTRACT" --contract-sha256="$$MERGE_CONTRACT_SHA256" --evidence="$$MERGE_EVIDENCE"
+	exec python3 -I -B scripts/merge_ready.py --project="$$PROJECT" --contract="$$MERGE_CONTRACT" --contract-sha256="$$MERGE_CONTRACT_SHA256" --evidence="$$MERGE_EVIDENCE"
 
 catalog catalog-check:
 	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
