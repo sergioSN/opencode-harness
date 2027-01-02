@@ -10,6 +10,10 @@ en el spec, y en el plan solo la lista ordenada de tareas. Si una decisión
 pendiente acaba en el plan de una tanda, cuando releas el spec de la fase no
 estará.
 
+La spec y el plan se revisan juntos en la primera parada (SDD). Si el alcance
+y criterios ya están aprobados, no solicites una nueva aprobación al escribir cada
+artefacto. Los cambios materiales exigen decisión nueva.
+
 ## Spec — `docs/specs/YYYY-MM-DD-<slug>-design.md`
 
 ```markdown
@@ -62,7 +66,11 @@ puede decidir por ella. Se escribe al empezar la fase y se cumple al cerrarla,
 - Que la lectura en voz alta no cante
 
 Mientras no haya nada escrito aquí, el gate en verde se está tomando por el
-criterio de aceptación, y no lo es.
+criterio de aceptación, y no lo es. En la entrega, relaciona cada ID con
+la evidencia de su SHA exacto y el estado. Solicita únicamente la revisión
+presencial o decisión humana pendiente; no muevas a esa lista un gate técnico
+que todavía puedes ejecutar. Un proyecto que opta por merge-ready fija sus
+gates, criterios humanos y política de review al revisar el plan.
 ```
 
 Las **decisiones descartadas** son la sección que más valor da y la que más se

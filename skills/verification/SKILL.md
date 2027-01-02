@@ -19,6 +19,30 @@ Before saying a task is done, identify the command that proves each claim, run i
 
 If a required check fails, report the failure and stop before claiming completion. Never infer success from a diff, an agent's report, or what “should” work.
 
+## Handoff and merge readiness
+
+For material changes, report the exact reviewed HEAD/base and each criterion
+with its observed test/evidence and status; record the actual required gate
+inventory, including failures, skipped checks and unresolved review findings.
+A green summary without this inventory is not evidence of completion. Mark
+only checks or decisions that require the person as human pending. For a clear,
+low-risk direct task a short result and observed check are sufficient.
+
+Use a separate read-only second opinion for high-impact risk or material
+review disagreement when one is available and authorized. Report self-review
+as such. If required independent review is missing, or a material discrepancy
+remains unresolved, keep readiness pending; don't interpret silence as approval.
+
+Projects may explicitly opt into merge readiness: compare a reviewed gate and
+criterion contract with evidence bound to the exact candidate and base SHA.
+The offline harness checker `scripts/merge_ready.py` validates submitted evidence
+and a clean local snapshot when the harness checkout supports it; it never runs
+gates, authenticates CI logs, fetches or merges. A stale SHA or changed contract
+requires revalidation. Do not equate `candidate` with remotely mergeable or
+with user authorization. Any merge, push or deployment requires separate
+applicable authorization and verification of live protections. A demo, page or
+video may explain the change but cannot replace observed test evidence.
+
 ## Dependency maintenance
 
 At the start of each development task, identify the package manager, runtime,

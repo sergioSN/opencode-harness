@@ -14,7 +14,7 @@ def observed(state, evidence="redacted event 1"):
 
 def sample(case="explicit-feature"):
     expected = CASES[case]["expect_native_activation"]
-    return {
+    result = {
         "case": case,
         "workflow": observed(CASES[case]["expect_workflow"]),
         "plan_reviewed": observed("yes"),
@@ -32,14 +32,17 @@ def sample(case="explicit-feature"):
         "gates": [{"command": "pnpm test", "state": "pass", "exit_code": 0,
                    "evidence": "synthetic test result: 4 passed"}],
     }
+    result.update({k: observed(v) for k, v in CASES[case].get("expect_observations", {}).items()})
+    return result
 
 
 class SkillBehaviorTests(unittest.TestCase):
     def test_exact_cases(self):
         expected = {
-            "direct": {"small-text-change", "mechanical"},
-            "light": {"ordinary", "open-decision"},
-            "sdd": {"explicit-feature", "implicit-feature", "permission", "override", "strict"},
+            "direct": {"small-text-change", "mechanical", "adaptive-direct"},
+            "light": {"ordinary", "open-decision", "consolidated-plan", "delivery-evidence"},
+            "sdd": {"explicit-feature", "implicit-feature", "permission", "override", "strict",
+                    "approved-plan-reused", "material-change-stop", "second-opinion", "review-unavailable"},
         }
         for level, ids in expected.items():
             self.assertEqual({k for k, v in CASES.items() if v["expect_workflow"] == level}, ids)
@@ -70,6 +73,23 @@ class SkillBehaviorTests(unittest.TestCase):
                 self.assertEqual(result["sdd_flow"], "pass")
                 self.assertEqual(result["rules_before_edit"], "pass")
                 self.assertEqual(result["gate"], "pass")
+
+    def test_adaptive_observations_independent_and_fail_closed(self):
+        for case, definition in CASES.items():
+            for key, value in definition.get("expect_observations", {}).items():
+                with self.subTest(case=case, observation=key):
+                    data = sample(case)
+                    self.assertEqual(score(data)[key], "pass")
+                    data[key] = observed("no" if value == "yes" else "yes")
+                    self.assertEqual(score(data)[key], "fail")
+                    self.assertEqual(score(data)["gate"], "pass")
+                    data[key] = observed("unknown")
+                    self.assertEqual(score(data)[key], "pending")
+                    del data[key]
+                    self.assertEqual(score(data)[key], "pending")
+                    data[key] = observed("maybe")
+                    with self.assertRaises(ValueError):
+                        score(data)
 
     def test_green_gate_does_not_hide_failed_native_load(self):
         data = sample()
