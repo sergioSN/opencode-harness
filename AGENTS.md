@@ -90,6 +90,24 @@ resuelve discrepancias contrastando hechos, no votando. Si la independencia
 es exigida y no está disponible o sigue un desacuerdo material, el trabajo
 queda pendiente de esa comprobación; etiqueta la autorrevisión como tal.
 
+### Verificadores opcionales en el checkout revisado
+
+Si existe el checkout revisado del arnés y un anfitrión de confianza aporta
+políticas y evidencias verificadas, consulta `docs/guard-qa.es.md` y
+`docs/thread-watch.es.md` de ese checkout. `scripts/guard.py` comprueba una
+operación propuesta, `scripts/quality_gate.py` contrasta el inventario de
+checks con resultados observados para el SHA y `scripts/thread_watch.py`
+comprueba checkpoint, identidad, autorización, resultado y presupuesto antes
+de proponer una reserva de reanudación. Los veredictos no son permisos,
+no disparan operaciones y no se ejecutan hooks ni se reanudan sesiones por
+instalar las skills. El anfitrión debe comprobar la evidencia y reservar
+atómicamente antes de cualquier reintento; ausencia de respuesta no prueba
+que un intento no ocurrió. Si no existen el checkout o evidencia fiable, usa
+los controles nativos autorizados, declara las comprobaciones pendientes y
+no sustituyas esos límites por un veredicto simulado. Incluye SonarQube sólo
+si ya está configurado y autorizado; no lo instales ni contrates como gate
+por defecto.
+
 ### Parada 2: entrega y comprobaciones humanas
 
 Actualiza la documentación enlazada desde el código y ejecuta los controles
