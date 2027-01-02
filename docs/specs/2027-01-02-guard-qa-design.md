@@ -18,8 +18,9 @@ not a replacement for their sandbox, branch protection, credentials or approvals
 - `scripts/guard.py --claude-bash-hook`: local synchronous PreToolUse hook for
   Bash, opt-in and manually installed by the owner from a trusted copy.
   Refuse malformed requests, compound or unknown shell commands, sandbox
-  bypass or background execution. Only a fixed, tiny diagnostic vocabulary
-  can continue to the native permission decision. Do not output an allow
+  bypass or background execution. Only the exact `git rev-parse HEAD`
+  diagnostic can continue to the native permission decision; `git status`
+  is denied because repository clean/process filters may execute code. Do not output an allow
   decision that could override native permissions. Exit 2 on refusal.
   The user invokes normal development/test commands via their separately
   authorized workflow, not through this restricted diagnostic-only hook.

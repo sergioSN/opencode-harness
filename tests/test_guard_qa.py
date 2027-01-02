@@ -106,7 +106,8 @@ class GuardTests(unittest.TestCase):
         result = invoke("guard.py", doc, "--claude-bash-hook")
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, b"")
-        for command in ("git push origin main", "git push origin HEAD:main", "git status --short; git push",
+        for command in ("git push origin main", "git push origin HEAD:main", "git status --short",
+                        "git --no-optional-locks -c core.fsmonitor=false status --short", "git status --short; git push",
                         "git status --short\ngit push", "git status --short >file",
                         'sh -c "git push"', "git status --short && true", 'git status --short `git push`',
                         "git status --short | tee file", "git rev-parse HEAD ", "gh pr merge", "make test"):

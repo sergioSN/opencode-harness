@@ -9,3 +9,6 @@
   integration are unverified and remain explicitly out of scope.
 - Independent integration review requested from the coordinator. No profile,
   project, credentials, CI, branch or external service modified.
+- Independent reviewer P2: even git status can invoke repository clean/process
+  filters. Narrowed the hook to exact git rev-parse HEAD only; real client
+  activation remains unverified. Red-green addressed the reviewer finding.

@@ -53,9 +53,9 @@ autorización.
   no activan ningún hook. No se instala ni se afirma ningún hook automático.
 - **Claude Code (perfil Bash restringido a diagnóstico):** el hook nativo
   opcional `PreToolUse` puede rechazar peticiones Bash desconocidas.
-  Solo admite `git rev-parse HEAD` y
-  `git --no-optional-locks -c core.fsmonitor=false status --short` exactos
-  en primer plano y sin desactivar sandbox; nunca emite aprobación nativa.
+  Solo admite `git rev-parse HEAD` exacto en primer plano y sin desactivar
+  sandbox; nunca emite aprobación nativa. Se deniega incluso `git status`: los
+  filtros clean/process locales del repositorio podrían ejecutar código.
   Bloquea comandos compuestos, wrappers, push y otras órdenes, incluidas las
   pruebas. Para desarrollo y pruebas, usa el runner autorizado por separado
   o una sesión de developer autorizada. No confiar en este filtro si el agente

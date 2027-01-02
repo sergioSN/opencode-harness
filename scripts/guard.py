@@ -11,10 +11,7 @@ from routine_policy import counter, destination, fields, identifier, require
 
 LOCAL_OPERATIONS = {"read", "plan", "edit", "check"}
 # Exact strings, deliberately no shell parsing or configurable arbitrary commands.
-DIAGNOSTICS = frozenset({
-    "git --no-optional-locks -c core.fsmonitor=false status --short",
-    "git rev-parse HEAD",
-})
+DIAGNOSTICS = frozenset({"git rev-parse HEAD"})
 HOOK_FIELDS = {
     "command", "description", "timeout", "run_in_background", "dangerouslyDisableSandbox"
 }

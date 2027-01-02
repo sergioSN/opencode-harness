@@ -52,10 +52,9 @@ of the validated document and domain, not a signature or authorization.
   activates a hook. No automatic client hooks are installed or asserted.
 - **Claude Code (restricted diagnostic-only Bash profile):** the optional
   native `PreToolUse` hook can reject unrecognized Bash inputs. It accepts
-  precisely `git rev-parse HEAD` and
-  `git --no-optional-locks -c core.fsmonitor=false status --short`, only
-  in normal foreground sandboxed calls; it never emits native permission
-  approval. All compound commands, shell wrappers, pushes and other commands
+  precisely `git rev-parse HEAD`, only in normal foreground sandboxed
+  calls; it never emits native permission approval. Even `git status` is
+  denied: local repository clean/process filters could execute code. All compound commands, shell wrappers, pushes and other commands
   including test commands are denied. Run normal build/test work through an
   independently authorized runner or a separate authorized developer session.
   Never expose a mutable shell alias/configuration or a writable hook script

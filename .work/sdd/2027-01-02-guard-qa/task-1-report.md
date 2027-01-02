@@ -39,3 +39,10 @@ A project host must authenticate current policy and observed runner results,
 protect the executable, bind exact operation and cost, and apply existing
 permission gates. No hook activation until a specifically authorized
 disposable client verifies actual refusal and failure handling.
+
+Independent P2 follow-up: a reviewer demonstrated in a synthetic repository
+that status can invoke clean/process filters even with fsmonitor disabled.
+New denial assertions ran red (old admitted status, exit 0 rather than 2), then
+green after removing status from the allowlist. The hook admits only exact
+`git rev-parse HEAD` and will still never grant native permission; no real
+hook/profile was activated.
