@@ -35,8 +35,11 @@ Para un proyecto con `.harness-lock.json` y `AGENTS.md`, puedes pasar
 `PROJECT=/ruta/al/proyecto` en lugar de `REVISION`. Consulta el [contrato
 común del proyecto](codex.es.md#contrato-de-un-proyecto). La guía enlazada en
 AGENTS.md, si existe, sigue siendo la de Codex del pin; no se cambia.
-El proyecto puede cargar `AGENTS.md` en clientes recientes. Verifícalo en
-`/memory`. Si el cliente no lo carga, integra `@AGENTS.md` manualmente en su
+Claude Code v2.1.277 y posteriores pueden cargar `AGENTS.md` como alternativa
+cuando no haya un CLAUDE.md aplicable. Verifícalo en `/memory`: instrucciones
+de directorios superiores, CLAUDE.local.md y la configuración del cliente
+pueden cambiar lo que se carga. Para otras
+versiones o si no se carga, integra `@AGENTS.md` manualmente en su
 `CLAUDE.md`, sin borrar las instrucciones que ya tenga. No hace falta duplicar
 las reglas. El instalador solo conoce el perfil `PROFILE/.claude`. Para
 un perfil de prueba aislado utiliza `CLAUDE_CONFIG_DIR=<perfil>/.claude` al
@@ -67,8 +70,10 @@ python3 -B scripts/harness.py doctor --client claude --revision "$rev" --home "$
 
 El primer piloto prueba archivos y permisos declarados, no el runtime de
 Claude. No habilita bypass de permisos, hooks ni automatización de merge.
-Los paquetes de skills opcionales, catálogo JSON, actualización asistida y
-Claude Code en la nube quedan fuera de este piloto. El flujo manual desde las
+El catálogo JSON v1 sigue documentando Codex y OpenCode, sin declarar Claude.
+Los paquetes de skills opcionales, la extensión de ese catálogo, la actualización
+asistida y Claude Code en la nube quedan fuera: el perfil personal local no
+se carga automáticamente en sus sesiones Cloud/Cowork. El flujo manual desde las
 skills compartidas sigue disponible sin cliente específico.
 
 Documentación oficial: [instrucciones](https://code.claude.com/docs/en/memory),

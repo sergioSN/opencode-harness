@@ -109,6 +109,37 @@ class ClaudeProfileTests(unittest.TestCase):
         self.make("verify", ok=False)
         self.run_cli("make", "verify", f"PROFILE={self.home}", f"REVISION={self.rev}")
 
+    def test_project_pin_and_client_literal(self):
+        project = self.home.parent / "project with spaces"
+        project.mkdir()
+        rules = project / "AGENTS.md"
+        rules.write_text("# Project rules\nNo deployment without confirmation.\n")
+        lock = project / ".harness-lock.json"
+        lock.write_text(json.dumps({"source": "https://github.com/sergioSN/ai-dev-harness",
+                                    "revision": self.rev}))
+        initial = {p.name: p.read_bytes() for p in project.iterdir()}
+        common = ("CLIENT=claude", f"PROJECT={project}", f"PROFILE={self.home}")
+        self.run_cli("make", "preview", *common)
+        self.run_cli("make", "install", *common, "REVISION=" + "0" * 40, "APPLY=1", ok=False)
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.run_cli("make", "install", *common, "APPLY=1")
+        self.run_cli("make", "verify", *common)
+        self.run_cli("make", "profile-doctor", *common)
+        self.assertEqual({p.name: p.read_bytes() for p in project.iterdir()}, initial)
+        self.run_cli("make", "install", f"PROFILE={self.home}", f"REVISION={self.rev}",
+                     "APPLY=1", 'CLIENT=$(error expansion)"; touch sentinel; #', ok=False)
+        self.assertFalse((ROOT / "sentinel").exists())
+
+    def test_agent_collision_preserves_existing_content(self):
+        path = self.home / ".claude" / "agents"
+        path.mkdir(parents=True)
+        agent = path / "reviewer.md"
+        agent.write_text("Existing profile")
+        self.make("install", "APPLY=1", ok=False)
+        self.assertEqual(agent.read_text(), "Existing profile")
+        self.assertFalse((path.parent / "CLAUDE.md").exists())
+        self.assertFalse((path.parent / "skills").exists())
+
     def test_old_pin_rejected(self):
         repo = self.home.parent / "legacy harness"
         repo.mkdir()

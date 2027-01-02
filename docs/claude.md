@@ -34,8 +34,11 @@ manual integration.
 For a project with `.harness-lock.json` and `AGENTS.md`, pass
 `PROJECT=/path/to/project` instead of `REVISION`. Read the [common project
 contract](codex.md#project-files). Existing pinned Codex guide links in AGENTS.md
-remain unchanged. Recent clients can load AGENTS.md; verify this with `/memory`.
-If the client does not load it, manually integrate `@AGENTS.md` in its existing
+remain unchanged. Claude Code v2.1.277 and later can load AGENTS.md as a fallback
+when no applicable CLAUDE.md exists. Verify this with `/memory`: instructions
+in parent directories, CLAUDE.local.md and client configuration can change
+what loads. For older clients or if
+it does not load, manually integrate `@AGENTS.md` in its existing
 `CLAUDE.md` without removing the current instructions. Do not duplicate rules.
 The installer only handles `PROFILE/.claude`. For an isolated trial, set
 `CLAUDE_CONFIG_DIR=<profile>/.claude` when launching the reviewed client.
@@ -63,9 +66,11 @@ python3 -B scripts/harness.py doctor --client claude --revision "$rev" --home "$
   after checking it and receiving explicit confirmation.
 
 The first pilot tests files and declared permissions, not Claude's runtime.
-It does not enable permission bypass, hooks or automated merging. Optional
-skill bundles, the JSON catalog, assisted updates and Claude Code in the cloud
-are outside this pilot's scope. Manual use of the shared skills remains
+It does not enable permission bypass, hooks or automated merging. The JSON
+catalog v1 still documents Codex and OpenCode, not Claude. Optional skill
+bundles, extending the catalog, assisted updates and Claude Code in the cloud
+are outside this pilot: the local personal profile does not automatically load
+in Cloud/Cowork sessions. Manual use of the shared skills remains
 available without a specific client.
 
 Official documentation: [instructions](https://code.claude.com/docs/en/memory),

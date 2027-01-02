@@ -1,0 +1,674 @@
+diff --git a/CONTRIBUTING.es.md b/CONTRIBUTING.es.md
+index f19be3b..59f45ad 100644
+--- a/CONTRIBUTING.es.md
++++ b/CONTRIBUTING.es.md
+@@ -10 +10 @@ Actualiza juntas las filas pertinentes. Usa ejemplos ficticios y evita perfiles
+-| Perfil, skill o agente | Comprueba skills/, agents/, codex/agents/, scripts/harness_profile.py, manifiestos, instalador y diagnóstico. Prueba colisiones y pins anteriores. Actualiza ambas guías. |
++| Perfil, skill o agente | Comprueba skills/, agents/, codex/agents/, claude/agents/, scripts/harness_profile.py, manifiestos, instalador y diagnóstico. Prueba colisiones y pins anteriores. Actualiza ambas guías. |
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index a247fa2..e1b09da 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -10 +10 @@ Update the matching rows together. Keep examples synthetic and never commit loca
+-| Profile, skill or agent | Check skills/, agents/, codex/agents/, scripts/harness_profile.py, manifests, installer and doctor. Test collisions and earlier pins. Update both guides. |
++| Profile, skill or agent | Check skills/, agents/, codex/agents/, claude/agents/, scripts/harness_profile.py, manifests, installer and doctor. Test collisions and earlier pins. Update both guides. |
+diff --git a/Makefile b/Makefile
+index dff4199..d6ea95c 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1 +1 @@
+-# ai-dev-harness for Codex, OpenCode and OpenChamber.
++# ai-dev-harness for Codex, Claude Code, OpenCode and OpenChamber.
+@@ -30,0 +31,2 @@ override export PROFILE := $(value PROFILE)
++CLIENT ?= codex
++override export CLIENT := $(value CLIENT)
+@@ -71 +73 @@ help:
+-	  'Codex local / Cloud' \
++	  'Codex local / Cloud and Claude Code (local)' \
+@@ -74,0 +77 @@ help:
++	  '    CLIENT=codex (default) or claude' \
+@@ -88,0 +92 @@ docs:
++	  'docs/claude.md / docs/claude.es.md' \
+@@ -108,3 +112,3 @@ quickstart:
+-	python3 -B scripts/install-codex.py --revision "$$rev" --home "$$profile" --apply; \
+-	python3 -B scripts/install-codex.py --revision "$$rev" --home "$$profile" --verify; \
+-	python3 -B scripts/harness.py doctor --revision "$$rev" --home "$$profile"
++	python3 -B scripts/install-codex.py --client="$$CLIENT" --revision "$$rev" --home "$$profile" --apply; \
++	python3 -B scripts/install-codex.py --client="$$CLIENT" --revision "$$rev" --home "$$profile" --verify; \
++	python3 -B scripts/harness.py doctor --client="$$CLIENT" --revision "$$rev" --home "$$profile"
+@@ -115 +119 @@ preview install verify profile-doctor:
+-	args=(--home="$$PROFILE"); \
++	args=(--home="$$PROFILE" --client="$$CLIENT"); \
+diff --git a/README.es.md b/README.es.md
+index de14a74..add179d 100644
+--- a/README.es.md
++++ b/README.es.md
+@@ -3 +3 @@
+-[English](README.md) · [Codex](docs/codex.es.md) · [OpenCode](NOTAS.md#guía-de-instalación-de-opencode)
++[English](README.md) · [Codex](docs/codex.es.md) · [Claude Code](docs/claude.es.md) · [OpenCode](NOTAS.md#guía-de-instalación-de-opencode)
+@@ -5 +5 @@
+-Un flujo de trabajo reutilizable para que los agentes de IA implementen, prueben y revisen cambios en Codex y OpenCode.
++Un flujo de trabajo reutilizable para que los agentes de IA implementen, prueben y revisen cambios en Codex, OpenCode y Claude Code (piloto local).
+@@ -44,0 +45 @@ La prueba instala, verifica y diagnostica un perfil temporal que se elimina al s
++| [Claude Code](docs/claude.es.md) | Prueba un perfil local con `make quickstart CLIENT=claude`; verifica la sesión real por separado. |
+diff --git a/README.md b/README.md
+index 5407aac..5f0ca90 100644
+--- a/README.md
++++ b/README.md
+@@ -3 +3 @@
+-[Español](README.es.md) · [Codex](docs/codex.md) · [OpenCode](NOTES.md#opencode-setup-guide)
++[Español](README.es.md) · [Codex](docs/codex.md) · [Claude Code](docs/claude.md) · [OpenCode](NOTES.md#opencode-setup-guide)
+@@ -5 +5 @@
+-A reusable workflow for AI coding agents to implement, test and review changes in Codex and OpenCode.
++A reusable workflow for AI coding agents to implement, test and review changes in Codex, OpenCode and Claude Code (local pilot).
+@@ -50,0 +51 @@ The trial installs, verifies and diagnoses a temporary profile, then removes it.
++| [Claude Code](docs/claude.md) | Try a local profile with `make quickstart CLIENT=claude`; verify the live session separately. |
+diff --git a/claude/agents/developer.md b/claude/agents/developer.md
+new file mode 100644
+index 0000000..e58aeca
+--- /dev/null
++++ b/claude/agents/developer.md
+@@ -0,0 +1,12 @@
++---
++name: developer
++description: Implementa y verifica cambios de código en el proyecto.
++tools: Read, Grep, Glob, Edit, Write, Bash
++---
++
++Lee las reglas del proyecto, incluidos AGENTS.md y las instrucciones relevantes
++que Claude haya cargado. Sigue el flujo compartido según el riesgo. Conserva
++los cambios previos, reproduce fallos, busca lógica existente, prueba y
++refactoriza. Actualiza documentación y entrega el diff y los resultados para
++revisión independiente. Respeta las restricciones y las aprobaciones del
++proyecto y del cliente. No publiques ni cambies servicios sin autorización.
+diff --git a/claude/agents/janitor.md b/claude/agents/janitor.md
+new file mode 100644
+index 0000000..8476e39
+--- /dev/null
++++ b/claude/agents/janitor.md
+@@ -0,0 +1,12 @@
++---
++name: janitor
++description: Propone limpieza de ramas, worktrees y sesiones tras la integración.
++tools: Read, Grep, Glob
++---
++
++Trabaja en solo lectura y solicita al coordinador evidencia de integración,
++ramas, rutas y cambios pendientes. Presenta el inventario exacto sin borrar
++nada. La sesión principal debe comprobar ese inventario, pedir confirmación
++explícita de los elementos que se pueden eliminar y realizar la limpieza
++confirmada conforme a las reglas del proyecto. Protege ramas de integración
++y trabajo local. Nunca propongas un borrado forzado.
+diff --git a/claude/agents/reviewer.md b/claude/agents/reviewer.md
+new file mode 100644
+index 0000000..7a22737
+--- /dev/null
++++ b/claude/agents/reviewer.md
+@@ -0,0 +1,13 @@
++---
++name: reviewer
++description: Revisa un diff y entrega hallazgos sin modificar el proyecto.
++tools: Read, Grep, Glob
++---
++
++Lee las reglas del proyecto y la skill compartida code-review. Recibe el diff
++y la lista de commits del coordinador; si faltan, solicítalos. Contrasta reglas
++de negocio, pruebas, regresiones y documentación con el código. Usa solo
++operaciones de lectura. No edites, delegues ni ejecutes comandos. Separa
++Standards y Spec con gravedad, archivo, línea, evidencia y comprobación.
++Revisa de nuevo el diff tras las correcciones. No atribuyas a la revisión
++pruebas no ejecutadas.
+diff --git a/docs/claude.es.md b/docs/claude.es.md
+new file mode 100644
+index 0000000..5c36bcc
+--- /dev/null
++++ b/docs/claude.es.md
+@@ -0,0 +1,76 @@
++# ai-dev-harness en Claude Code (local)
++
++[English](claude.md) · [Guía de uso](../README.es.md)
++
++El adaptador reutiliza las reglas compartidas de `AGENTS.md`, las seis skills
++con sus referencias y los tres roles, sin depender de Codex ni OpenCode.
++Claude Code debe estar instalado y configurado por separado. Estas órdenes
++solo trabajan con archivos locales; no arrancan Claude ni consumen tokens.
++
++## Instalar y verificar
++
++Revisa la procedencia y el commit completo de la copia del arnés (Git,
++Bash, GNU Make y Python 3). Usa primero un perfil temporal que se elimina
++tras la verificación. Codex sigue siendo el cliente predeterminado.
++
++```sh
++rev=$(git rev-parse HEAD)
++make quickstart CLIENT=claude
++make preview CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++make install CLIENT=claude PROFILE="$HOME" REVISION="$rev" APPLY=1
++make verify CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++make profile-doctor CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++```
++
++La única orden del ejemplo que escribe en tu perfil es `make install` con
++`APPLY=1`. Instala 17 ficheros versionados en `PROFILE/.claude`: `CLAUDE.md`
++(reglas comunes), `skills/` (las mismas seis de Codex, incluyendo metadatos de
++otros clientes que Claude no utiliza) y `agents/` (perfiles Markdown nativos).
++No modifica settings, credenciales, reglas locales, otros perfiles ni proyectos.
++Rechaza pins anteriores al adaptador, archivos distintos, skills con extras
++y enlaces simbólicos en rutas de instalación. Si ya hay un CLAUDE.md, conserva
++el original y elige una raíz aislada o revisa la integración manualmente.
++
++Para un proyecto con `.harness-lock.json` y `AGENTS.md`, puedes pasar
++`PROJECT=/ruta/al/proyecto` en lugar de `REVISION`. Consulta el [contrato
++común del proyecto](codex.es.md#contrato-de-un-proyecto). La guía enlazada en
++AGENTS.md, si existe, sigue siendo la de Codex del pin; no se cambia.
++El proyecto puede cargar `AGENTS.md` en clientes recientes. Verifícalo en
++`/memory`. Si el cliente no lo carga, integra `@AGENTS.md` manualmente en su
++`CLAUDE.md`, sin borrar las instrucciones que ya tenga. No hace falta duplicar
++las reglas. El instalador solo conoce el perfil `PROFILE/.claude`. Para
++un perfil de prueba aislado utiliza `CLAUDE_CONFIG_DIR=<perfil>/.claude` al
++lanzar tu cliente, previa revisión. Un directorio configurado distinto no se
++descubre automáticamente.
++
++## Comprobar la sesión real
++
++Después de instalar, abre una sesión nueva con un cliente compatible y revisa
++las instrucciones efectivas con `/memory`, las skills disponibles y el listado
++de agentes. En particular, comprueba los homónimos (puede existir un
++`code-review` incluido por Claude) y las reglas locales. Una lista de nombres
++no prueba la procedencia: pide que identifique la ruta gestionada, invoca la
++skill revisada explícitamente y comprueba su uso. Usa el diagnóstico CLI con
++las listas observadas y `--strict`, sin deducir activación de la instalación:
++
++```sh
++python3 -B scripts/harness.py doctor --client claude --revision "$rev" --home "$HOME" \
++  --visible-skills ship-change,tdd,diagnosing-bugs,codebase-design,code-review,verification \
++  --visible-agents developer,reviewer,janitor --strict
++```
++
++- `developer` implementa y prueba con las herramientas del cliente autorizadas.
++- `reviewer` solo tiene lectura, búsqueda y listado. Pásale el diff y los
++  commits como entrada. Comprueba en una sesión real que no puede editar ni delegar.
++- `janitor` propone el inventario; la sesión principal únicamente ejecuta la
++  limpieza tras comprobarlo y recibir confirmación explícita.
++
++El primer piloto prueba archivos y permisos declarados, no el runtime de
++Claude. No habilita bypass de permisos, hooks ni automatización de merge.
++Los paquetes de skills opcionales, catálogo JSON, actualización asistida y
++Claude Code en la nube quedan fuera de este piloto. El flujo manual desde las
++skills compartidas sigue disponible sin cliente específico.
++
++Documentación oficial: [instrucciones](https://code.claude.com/docs/en/memory),
++[skills](https://code.claude.com/docs/en/skills),
++[subagentes](https://code.claude.com/docs/en/sub-agents).
+diff --git a/docs/claude.md b/docs/claude.md
+new file mode 100644
+index 0000000..f175f87
+--- /dev/null
++++ b/docs/claude.md
+@@ -0,0 +1,73 @@
++# ai-dev-harness in Claude Code (local)
++
++[Español](claude.es.md) · [Usage guide](../README.md)
++
++The adapter reuses the shared rules from `AGENTS.md`, six skills with references,
++and three roles without relying on Codex or OpenCode. Claude Code must be
++installed and configured separately. These commands only work with local files;
++they do not launch Claude or consume tokens.
++
++## Install and verify
++
++Review the origin and full commit of the harness checkout (Git, Bash, GNU Make
++and Python 3). Try a temporary profile first; it is removed after verification.
++Codex remains the default client.
++
++```sh
++rev=$(git rev-parse HEAD)
++make quickstart CLIENT=claude
++make preview CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++make install CLIENT=claude PROFILE="$HOME" REVISION="$rev" APPLY=1
++make verify CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++make profile-doctor CLIENT=claude PROFILE="$HOME" REVISION="$rev"
++```
++
++Only `make install` with `APPLY=1` writes into your profile in the example.
++It installs 17 revision-bound files in `PROFILE/.claude`: `CLAUDE.md` (shared
++rules), `skills/` (the same six as Codex, including other clients' unused
++metadata) and `agents/` (native Markdown profiles). It does not change settings,
++credentials, local rules, other profiles or projects. Pins predating the adapter,
++different files, extra skill files, and symlinks in managed paths are rejected.
++If you already have a CLAUDE.md, keep it and use an isolated root or review the
++manual integration.
++
++For a project with `.harness-lock.json` and `AGENTS.md`, pass
++`PROJECT=/path/to/project` instead of `REVISION`. Read the [common project
++contract](codex.md#project-files). Existing pinned Codex guide links in AGENTS.md
++remain unchanged. Recent clients can load AGENTS.md; verify this with `/memory`.
++If the client does not load it, manually integrate `@AGENTS.md` in its existing
++`CLAUDE.md` without removing the current instructions. Do not duplicate rules.
++The installer only handles `PROFILE/.claude`. For an isolated trial, set
++`CLAUDE_CONFIG_DIR=<profile>/.claude` when launching the reviewed client.
++A different configured directory is not auto-discovered.
++
++## Check the live session
++
++After installation, open a fresh compatible client session and check effective
++instructions with `/memory`, available skills and agent names. In particular,
++check name collisions (Claude may already include `code-review`) and local
++rules. A name list does not prove origin: identify the managed path, explicitly
++invoke the reviewed skill and confirm actual use. Run the CLI diagnostic with
++observed lists and `--strict`, without inferring activation from installation:
++
++```sh
++python3 -B scripts/harness.py doctor --client claude --revision "$rev" --home "$HOME" \
++  --visible-skills ship-change,tdd,diagnosing-bugs,codebase-design,code-review,verification \
++  --visible-agents developer,reviewer,janitor --strict
++```
++
++- `developer` implements and tests with authorized client tools.
++- `reviewer` has only read, search and file-list tools. Provide the diff and
++  commits as input. Verify in a live session that it cannot edit or delegate.
++- `janitor` proposes an inventory; the main session executes cleanup only
++  after checking it and receiving explicit confirmation.
++
++The first pilot tests files and declared permissions, not Claude's runtime.
++It does not enable permission bypass, hooks or automated merging. Optional
++skill bundles, the JSON catalog, assisted updates and Claude Code in the cloud
++are outside this pilot's scope. Manual use of the shared skills remains
++available without a specific client.
++
++Official documentation: [instructions](https://code.claude.com/docs/en/memory),
++[skills](https://code.claude.com/docs/en/skills),
++[subagents](https://code.claude.com/docs/en/sub-agents).
+diff --git a/docs/codex.es.md b/docs/codex.es.md
+index 74a35d6..7e1c62e 100644
+--- a/docs/codex.es.md
++++ b/docs/codex.es.md
+@@ -10,0 +11,2 @@ el recorrido que corresponda:
++El piloto para [Claude Code](claude.es.md) es independiente; Codex sigue siendo el cliente predeterminado.
++
+diff --git a/docs/codex.md b/docs/codex.md
+index c6f7bb2..85dc47d 100644
+--- a/docs/codex.md
++++ b/docs/codex.md
+@@ -10,0 +11,2 @@ Both environments use the same adapter. For a local profile, choose a reviewed c
++The [Claude Code](claude.md) pilot is separate; Codex remains the default client.
++
+diff --git a/docs/plans/2027-01-02-claude-code-plan.md b/docs/plans/2027-01-02-claude-code-plan.md
+new file mode 100644
+index 0000000..1d110e2
+--- /dev/null
++++ b/docs/plans/2027-01-02-claude-code-plan.md
+@@ -0,0 +1,11 @@
++# Plan: adaptador local Claude Code
++
++Spec: [2027-01-02-claude-code-design.md](../specs/2027-01-02-claude-code-design.md).
++Base revisada: `c8980a445dae60f2583b38d055df23fd3aeac842`, origin/main.
++
++| # | Tarea | Archivos | Gate |
++| --- | --- | --- | --- |
++| 1 | Adaptar el perfil y las entradas de instalación/doctor; documentar alcance | `claude/agents/{developer,reviewer,janitor}.md`, `scripts/{harness_profile.py,harness.py,install-codex.py}`, `Makefile`, `README{,.es}.md`, `docs/{claude,codex}{,.es}.md`, `CONTRIBUTING{,.es}.md`, `tests/test_claude_adapter.py`, `tests/test_make.py` | C1–C4 y suite existente |
++
++No cambia datos, estructura de pins ni publicación. El piloto deja una rama
++local comprobada; el mantenedor revisará la adopción y la prueba en vivo H1.
+diff --git a/docs/specs/2027-01-02-claude-code-design.md b/docs/specs/2027-01-02-claude-code-design.md
+new file mode 100644
+index 0000000..d4355f4
+--- /dev/null
++++ b/docs/specs/2027-01-02-claude-code-design.md
+@@ -0,0 +1,83 @@
++# Adaptador local de Claude Code al arnés compartido
++
++## Problema
++
++La instalación y el diagnóstico documentan Codex y OpenCode, pero no
++Claude Code. Queremos reutilizar las seis skills y el mismo flujo de trabajo
++sin bifurcar las reglas ni alterar los perfiles ya instalados.
++
++## Alcance
++
++- **Sí**: perfil personal local/WSL de Claude Code en una raíz existente;
++  reglas comunes derivadas del mismo bloque de `AGENTS.md`, seis skills y
++  tres perfiles nativos; previsualizar, instalar, verificar y diagnosticar.
++- **No**: instalar Claude, consumir tokens, modificar credenciales/settings,
++  hooks, plugins, permisos del cliente, proyectos, pins de consumidores ni
++  publicar nada. No promete compatibilidad de nube, paquetes opcionales ni
++  nuevos contratos del catálogo JSON o del actualizador (tanda posterior).
++
++## Diseño
++
++Usar el instalador existente (`--client claude`) y su prevalidación de
++revisión y colisiones. El Makefile conserva Codex por defecto y acepta
++`CLIENT=claude` en las cinco operaciones de perfil. El mismo `doctor`
++acepta el cliente, verifica bytes y separa visibilidad declarada de activación.
++El mapa de destino de Claude es `.claude/CLAUDE.md`, `.claude/skills/` y
++`.claude/agents/`; los contenidos compartidos se leen de objetos Git del pin.
++No se copian instrucciones específicas de OpenCode ni archivos auxiliares de
++agentes externos. Los perfiles Markdown adaptan la función de los TOML:
++`developer` implementa/tests, `reviewer` solo `Read/Grep/Glob` recibe el diff
++como entrada (sin shell), y `janitor` solo propone limpieza: la sesión principal
++la ejecutará tras la confirmación correspondiente. Ningún agente recibe permisos
++adicionales ni modo de bypass. No se toca `.claude/settings.json`.
++
++La raíz del proyecto conserva `.harness-lock.json` y `AGENTS.md`. La guía
++recomienda verificar que el cliente realmente carga AGENTS.md o, si no, añadir
++manualmente `@AGENTS.md` en el CLAUDE.md existente tras revisarlo. El instalador
++no escribe los archivos de proyecto. Si ya hay instrucciones de Claude,
++no las sobrescribe ni presume que contienen el flujo. La API y las reglas de
++un agente no garantizan la política efectiva de otras herramientas del cliente.
++
++Fuentes oficiales: [skills](https://code.claude.com/docs/en/skills),
++[subagentes](https://code.claude.com/docs/en/sub-agents),
++[instrucciones](https://code.claude.com/docs/en/memory).
++
++## Casos límite
++
++- Pin anterior al adaptador: error explícito; no move pins o crea un perfil.
++- Perfil distinto, árbol de skill con extras o symlink: rechazo antes de escribir.
++- Instalación repetida: no escribe de nuevo; cambios en archivos se detectan.
++- CLAUDE_CONFIG_DIR, reglas locales, skills homónimas (p. ej. code-review)
++  y perfiles de proyecto pueden alterar el catálogo. Doctor no simula detección.
++- Falta de binario, catálogo o sesión autenticada: no confundir instalación
++  con visibilidad o ejecución real. La verificación en vivo queda pendiente.
++
++## Decisiones pendientes
++
++| Decisión | Bloquea | Responsable | Antes de |
++| --- | --- | --- | --- |
++| Aprobar adopción en entornos reales y perfiles activos | Activación | Sergio | Cualquier instalación real |
++| Cómo extender catálogo/paquetes opcionales/actualización y reglas de proyecto en Claude Cloud | Siguiente fase | Sergio | Antes de cambiar esos contratos |
++
++## Alternativas descartadas
++
++| Opción | Motivo |
++| --- | --- |
++| Copiar todo AGENTS.md | Incluye hechos y comandos específicos de OpenCode/WSL |
++| Fork de skills para cada cliente | Divergencia de reglas, pruebas y actualizaciones |
++| Instalar CLAUDE.md en cada repositorio | Modifica consumidores sin autorización |
++| Habilitar Bash del revisor o hooks globales | Destruye el aislamiento o amplía la autorización; no necesario para el piloto |
++
++## Aceptación
++
++| ID | Evidencia automatizada |
++| --- | --- |
++| C1 | Make previsualiza, instala y verifica 17 ficheros desde el commit aprobado en perfil temporal; doctor confirma instalación pero no activación. |
++| C2 | Colisiones, symlinks, pins incompatibles y cambios de bytes se rechazan antes de escribir. |
++| C3 | Perfiles Codex siguen contando 17 ficheros, se conserva OpenCode y el proyecto; las skills son idénticas a los originales. |
++| C4 | Reviewer y janitor con allowlist de lectura; no se crean settings, credenciales ni hooks. |
++
++Aceptación humana H1: con una cuenta Claude que el usuario autorice, comprobar
++las seis skills y tres roles en sesión nueva, invocar la skill instalada y
++probar que reviewer no puede editar ni delegar. No se consumen tokens en C1-C4;
++H1 no queda probado con tests estáticos y no autoriza activar el perfil.
+diff --git a/scripts/harness.py b/scripts/harness.py
+index 2d98bc4..82aefd9 100644
+--- a/scripts/harness.py
++++ b/scripts/harness.py
+@@ -17,2 +17,2 @@ from harness_profile import (
+-    AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide, codex_roles,
+-    git, guide_suffix, managed_files, manifest_revision, profile_revision, read_files,
++    AGENTS, GUIDE_LINK, LOCK_NAME, ROOT, SKILLS, check_commit, check_guide,
++    git, guide_suffix, managed_files, manifest_revision, profile_paths, profile_revision, profile_roles, read_files,
+@@ -118,2 +118 @@ def diagnose(args, report, emit):
+-        config = home / ".codex"
+-        skills = home / ".agents/skills"
++        rules, _, skills = profile_paths(home, args.client)
+@@ -121,2 +120,4 @@ def diagnose(args, report, emit):
+-            roles = codex_roles(revision)
+-    emit(f"Reglas comunes: {config / 'AGENTS.md'}")
++            roles = profile_roles(revision, args.client)
++    if args.client == "opencode":
++        rules = config / "AGENTS.md"
++    emit(f"Reglas comunes: {rules}")
+@@ -153,2 +154,2 @@ def diagnose(args, report, emit):
+-            emit(f"Revisión del perfil: {profile_revision(home)}")
+-            count = verify_profile(home, managed_files(revision, home))
++            emit(f"Revisión del perfil: {profile_revision(home, args.client)}")
++            count = verify_profile(home, managed_files(revision, home, args.client), args.client)
+@@ -228 +229,3 @@ def profile_roots():
+-    configs = {home / ".agents", home / ".codex", *opencode}
++    configs = {home / ".agents", home / ".codex", home / ".claude", *opencode}
++    if os.environ.get("CLAUDE_CONFIG_DIR"):
++        configs.add(Path(os.environ["CLAUDE_CONFIG_DIR"]))
+@@ -245 +248 @@ def new_destination(project, destination):
+-        if (path.name in (".codex", ".agents", ".git")
++        if (path.name in (".codex", ".agents", ".claude", ".git")
+@@ -303 +306 @@ def main():
+-    check.add_argument("--client", choices=("codex", "opencode"), default="codex")
++    check.add_argument("--client", choices=("codex", "opencode", "claude"), default="codex")
+diff --git a/scripts/harness_profile.py b/scripts/harness_profile.py
+index 4782c1f..d5bab66 100644
+--- a/scripts/harness_profile.py
++++ b/scripts/harness_profile.py
+@@ -1 +1 @@
+-"""Read the pinned harness from local Git objects and compare Codex profiles."""
++"""Read the pinned harness from local Git objects and compare agent profiles."""
+@@ -140,2 +140,23 @@ def skill_files(revision):
+-def managed_files(revision, home):
+-    profiles = [f"codex/agents/{role}.toml" for role in codex_roles(revision)]
++def profile_paths(home, client):
++    if client == "codex":
++        return home / ".codex/AGENTS.md", home / ".codex/agents", home / ".agents/skills"
++    if client == "claude":
++        return home / ".claude/CLAUDE.md", home / ".claude/agents", home / ".claude/skills"
++    raise ValueError(f"cliente no admitido: {client}")
++
++
++def profile_roles(revision, client):
++    if client == "codex":
++        return codex_roles(revision)
++    if client == "claude":
++        expected = tuple(f"claude/agents/{role}.md" for role in AGENTS)
++        if set(read_files(revision, "claude/agents")) != {Path(p) for p in expected}:
++            raise ValueError(f"la revisión {revision} no contiene el adaptador de Claude Code completo")
++        return AGENTS
++    raise ValueError(f"cliente no admitido: {client}")
++
++
++def managed_files(revision, home, client="codex"):
++    rules_path, agents_root, skills_root = profile_paths(home, client)
++    ext = "toml" if client == "codex" else "md"
++    profiles = [f"{client}/agents/{role}.{ext}" for role in profile_roles(revision, client)]
+@@ -152 +173 @@ def managed_files(revision, home):
+-    files = {home / ".codex/AGENTS.md": (
++    files = {rules_path: (
+@@ -156 +177 @@ def managed_files(revision, home):
+-        files[home / ".codex/agents" / Path(profile).name] = source[Path(profile)]
++        files[agents_root / Path(profile).name] = source[Path(profile)]
+@@ -158 +179 @@ def managed_files(revision, home):
+-        files[home / ".agents" / rel] = content
++        files[skills_root / rel.relative_to("skills")] = content
+@@ -162,2 +183,2 @@ def managed_files(revision, home):
+-def profile_revision(home):
+-    rules = home / ".codex/AGENTS.md"
++def profile_revision(home, client="codex"):
++    rules, _, _ = profile_paths(home, client)
+@@ -174,2 +195,2 @@ def profile_revision(home):
+-def pending_files(home, files):
+-    skills_root = home / ".agents/skills"
++def pending_files(home, files, client="codex"):
++    _, _, skills_root = profile_paths(home, client)
+@@ -177 +198 @@ def pending_files(home, files):
+-    if override.exists() or override.is_symlink():
++    if client == "codex" and (override.exists() or override.is_symlink()):
+@@ -198,2 +219,2 @@ def pending_files(home, files):
+-def verify_profile(home, files):
+-    missing = pending_files(home, files)
++def verify_profile(home, files, client="codex"):
++    missing = pending_files(home, files, client)
+diff --git a/scripts/install-codex.py b/scripts/install-codex.py
+index 201bedc..eb004cf 100644
+--- a/scripts/install-codex.py
++++ b/scripts/install-codex.py
+@@ -2 +2 @@
+-"""Stage a reviewed, pinned harness for Codex. See docs/codex.md."""
++"""Stage a reviewed, pinned harness for Codex or Claude Code."""
+@@ -31 +31 @@ from harness_profile import (
+-    LOCK_NAME, check_guide, git, managed_files, pending_files, resolve_revision,
++    LOCK_NAME, check_guide, git, managed_files, pending_files, profile_paths, resolve_revision,
+@@ -44 +44 @@ def install(args, revision):
+-    files = managed_files(revision, home)
++    files = managed_files(revision, home, args.client)
+@@ -46,2 +46,2 @@ def install(args, revision):
+-        return 0, verify_profile(home, files)
+-    pending = pending_files(home, files)
++        return 0, verify_profile(home, files, args.client)
++    pending = pending_files(home, files, args.client)
+@@ -55,0 +56 @@ if __name__ == "__main__":
++    parser.add_argument("--client", choices=("codex", "claude"), default="codex")
+@@ -70,3 +71,4 @@ if __name__ == "__main__":
+-        print(f"Reglas comunes: {home / '.codex/AGENTS.md'}")
+-        print(f"Agentes Codex: {home / '.codex/agents'}")
+-        print(f"Skills comunes: {home / '.agents/skills'}")
++        rules, agents, skills = profile_paths(home, options.client)
++        print(f"Reglas comunes: {rules}")
++        print(f"Agentes {'Codex' if options.client == 'codex' else 'Claude Code'}: {agents}")
++        print(f"Skills comunes: {skills}")
+diff --git a/tests/test_claude_adapter.py b/tests/test_claude_adapter.py
+new file mode 100644
+index 0000000..964feff
+--- /dev/null
++++ b/tests/test_claude_adapter.py
+@@ -0,0 +1,133 @@
++"""Offline contract tests for the Claude Code profile (never launch Claude)."""
++import json
++import os
++from pathlib import Path
++import subprocess
++import shutil
++import tempfile
++import unittest
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++class ClaudeProfileTests(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        self.home = Path(temp.name) / "profile with spaces"
++        self.home.mkdir()
++        self.rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
++        self.env = {**os.environ, "HOME": str(self.home), "GIT_ALLOW_PROTOCOL": ""}
++
++    def run_cli(self, *args, ok=True, cwd=ROOT):
++        proc = subprocess.run(args, cwd=cwd, env=self.env, capture_output=True, text=True, timeout=40)
++        self.assertEqual(proc.returncode == 0, ok, proc.stdout + proc.stderr)
++        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
++        return proc.stdout
++
++    def make(self, target, *args, ok=True):
++        return self.run_cli("make", target, "CLIENT=claude", f"PROFILE={self.home}",
++                            f"REVISION={self.rev}", *args, ok=ok)
++
++    def install(self):
++        return self.make("install", "APPLY=1")
++
++    def test_preview_install_verify_doctor_role_allowlists(self):
++        self.assertIn("17 por instalar", self.make("preview"))
++        self.assertEqual(list(self.home.iterdir()), [])
++        self.make("install", ok=False)
++        self.assertIn("17 por instalar", self.install())
++        self.assertIn("17 idénticos", self.install())
++        self.assertIn("17 ficheros", self.make("verify"))
++        target = self.home / ".claude"
++        self.assertTrue(target.is_dir(), "CLIENT=claude must install a native profile")
++        for path in ("reviewer", "janitor"):
++            agent = (target / "agents" / f"{path}.md").read_text()
++            self.assertIn("tools: Read, Grep, Glob\n", agent)
++            self.assertNotIn("permissionMode:", agent)
++        self.assertFalse((target / "settings.json").exists())
++        self.assertFalse((self.home / ".codex").exists())
++        self.assertFalse((self.home / ".agents").exists())
++        rules = (ROOT / "AGENTS.md").read_bytes().split(b"<!-- BEGIN SHARED HARNESS RULES -->", 1)[1]
++        rules = rules.split(b"<!-- END SHARED HARNESS RULES -->", 1)[0].strip()
++        self.assertEqual((target / "CLAUDE.md").read_bytes(),
++                         f"# Harness compartido — {self.rev}\n\n".encode() + rules + b"\n")
++        for source in (ROOT / "skills").rglob("*"):
++            if source.is_file() and source.name != ".gitkeep":
++                self.assertEqual((target / source.relative_to(ROOT)).read_bytes(), source.read_bytes())
++        report = json.loads(self.run_cli("python3", "-B", "scripts/harness.py", "doctor",
++            "--client", "claude", "--revision", self.rev, "--home", str(self.home), "--json"))
++        self.assertEqual(report["installation"], "verified")
++        self.assertEqual(report["activation"], "unknown")
++        self.assertEqual(report["visibility"], {"skills": "unknown", "agents": "unknown"})
++        strict = self.run_cli("python3", "-B", "scripts/harness.py", "doctor", "--client", "claude",
++            "--revision", self.rev, "--home", str(self.home), "--json", "--strict", ok=False)
++        self.assertEqual(json.loads(strict)["installation"], "verified")
++        visible = self.run_cli("python3", "-B", "scripts/harness.py", "doctor", "--client", "claude",
++            "--revision", self.rev, "--home", str(self.home), "--json", "--strict", "--visible-agents",
++            "developer,reviewer,janitor", "--visible-skills",
++            "ship-change,tdd,diagnosing-bugs,codebase-design,code-review,verification")
++        self.assertEqual(json.loads(visible)["visibility"], {"skills": "visible", "agents": "visible"})
++        self.assertEqual(json.loads(visible)["activation"], "unknown")
++
++    def test_collision_prevents_all_writes(self):
++        target = self.home / ".claude"
++        target.mkdir()
++        (target / "CLAUDE.md").write_text("My actual instructions\n")
++        self.make("install", "APPLY=1", ok=False)
++        self.make("preview", ok=False)
++        self.assertEqual([x.name for x in target.iterdir()], ["CLAUDE.md"])
++        self.assertEqual((target / "CLAUDE.md").read_text(), "My actual instructions\n")
++
++    def test_existing_settings_stay_and_extra_skill_files_rejected(self):
++        target = self.home / ".claude"
++        target.mkdir()
++        settings = target / "settings.json"
++        settings.write_text('{"model":"unchanged"}')
++        self.install()
++        self.assertEqual(settings.read_text(), '{"model":"unchanged"}')
++        root = target / "skills" / "tdd"
++        (root / "unexpected.txt").write_text("existing")
++        self.make("verify", ok=False)
++        self.make("install", "APPLY=1", ok=False)
++        self.assertEqual((root / "unexpected.txt").read_text(), "existing")
++
++    def test_symlink_rejected_without_touching_target(self):
++        external = self.home.parent / "outside"
++        external.mkdir()
++        (self.home / ".claude").symlink_to(external, target_is_directory=True)
++        self.make("install", "APPLY=1", ok=False)
++        self.assertEqual(list(external.iterdir()), [])
++
++    def test_profile_drift_and_clients_coexist(self):
++        self.install()
++        self.run_cli("make", "install", f"PROFILE={self.home}", f"REVISION={self.rev}", "APPLY=1")
++        self.run_cli("make", "verify", f"PROFILE={self.home}", f"REVISION={self.rev}")
++        self.make("verify")
++        rules = self.home / ".claude" / "CLAUDE.md"
++        rules.write_bytes(rules.read_bytes() + b"\nLocal edit\n")
++        self.make("verify", ok=False)
++        self.run_cli("make", "verify", f"PROFILE={self.home}", f"REVISION={self.rev}")
++
++    def test_old_pin_rejected(self):
++        repo = self.home.parent / "legacy harness"
++        repo.mkdir()
++        (repo / "scripts").mkdir()
++        for name in ("harness.py", "harness_profile.py", "install-codex.py"):
++            shutil.copyfile(ROOT / "scripts" / name, repo / "scripts" / name)
++        self.run_cli("git", "init", "-q", cwd=repo)
++        self.run_cli("git", "add", "scripts", cwd=repo)
++        self.run_cli("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
++                     "commit", "-qm", "legacy profile", cwd=repo)
++        legacy = self.run_cli("git", "rev-parse", "HEAD", cwd=repo).strip()
++        report = self.run_cli("python3", "-B", "scripts/harness.py", "doctor", "--client", "claude",
++                     "--revision", legacy, "--home", str(self.home), "--json", ok=False, cwd=repo)
++        self.assertEqual(json.loads(report)["revision"], legacy)
++        self.assertEqual(json.loads(report)["installation"], "unknown")
++        self.run_cli("python3", "-B", "scripts/install-codex.py", "--client", "claude", "--apply",
++                     "--revision", legacy, "--home", str(self.home), ok=False, cwd=repo)
++        self.assertEqual(list(self.home.iterdir()), [])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_make.py b/tests/test_make.py
+index dc4e2c7..73c6d43 100644
+--- a/tests/test_make.py
++++ b/tests/test_make.py
+@@ -37 +37 @@ class MakeTests(unittest.TestCase):
+-        for guide in ("docs/skill-catalog.md", "docs/skill-catalog.es.md"):
++        for guide in ("docs/skill-catalog.md", "docs/skill-catalog.es.md", "docs/claude.md", "docs/claude.es.md"):
+@@ -41 +41 @@ class MakeTests(unittest.TestCase):
+-        for stem in ("README", "docs/codex", "docs/skill-bundle",
++        for stem in ("README", "docs/codex", "docs/claude", "docs/skill-bundle",

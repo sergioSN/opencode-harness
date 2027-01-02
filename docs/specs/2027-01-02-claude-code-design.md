@@ -24,8 +24,9 @@ revisión y colisiones. El Makefile conserva Codex por defecto y acepta
 acepta el cliente, verifica bytes y separa visibilidad declarada de activación.
 El mapa de destino de Claude es `.claude/CLAUDE.md`, `.claude/skills/` y
 `.claude/agents/`; los contenidos compartidos se leen de objetos Git del pin.
-No se copian instrucciones específicas de OpenCode ni archivos auxiliares de
-agentes externos. Los perfiles Markdown adaptan la función de los TOML:
+No se copian instrucciones específicas de OpenCode ni perfiles de otros
+clientes. Se conservan todos los archivos de las seis skills, incluidos sus
+metadatos auxiliares de otros clientes, inactivos en Claude. Los perfiles Markdown adaptan la función de los TOML:
 `developer` implementa/tests, `reviewer` solo `Read/Grep/Glob` recibe el diff
 como entrada (sin shell), y `janitor` solo propone limpieza: la sesión principal
 la ejecutará tras la confirmación correspondiente. Ningún agente recibe permisos
