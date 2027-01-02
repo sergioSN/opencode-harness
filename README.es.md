@@ -22,6 +22,16 @@ Si alternas entre repositorios o trabajas con varios agentes, puedes compartir e
 
 Una corrección clara puede ir directa. Para el trabajo habitual, revisa un plan breve. Reserva el [SDD completo](skills/ship-change/SKILL.md) para riesgos críticos, cambios coordinados o petición expresa. `/ship` adapta el flujo en OpenCode. Pide SDD completo en `/ship` o invoca `ship-change` incluso para una errata.
 
+En cambios no triviales, concentra las decisiones en la revisión inicial del plan y deja para el cierre solo las comprobaciones humanas pendientes. En cambios de alto riesgo o con conclusiones discrepantes, pide una segunda opinión independiente de solo lectura y no simules que existe si no está disponible.
+
+| Control opcional desde el checkout revisado | Qué comprueba offline |
+| --- | --- |
+| `make guard` / `make quality-gate` | [Política de operación y evidencia de calidad](docs/guard-qa.es.md), incluido SAST si ya está configurado. |
+| `make merge-ready` | [Candidato a integración](docs/merge-ready.es.md) ligado al SHA y a los controles requeridos; no fusiona. |
+| `make thread-watch` / `make thread-watch-demo` | [Recuperación acotada](docs/thread-watch.es.md); el anfitrión debe verificar y reservar la reanudación. |
+
+Estos controles requieren entradas verificadas por un anfitrión de confianza. No autorizan efectos ni los ejecutan; no instalan hooks, arrancan modelos, reanudan sesiones reales ni activan despliegues. Un pin nuevo no demuestra activación en un cliente.
+
 <a name="codex-local-y-codex-cloud"></a>
 <a name="opencode-y-openchamber"></a>
 

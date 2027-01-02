@@ -73,6 +73,12 @@ are outside this pilot: the local personal profile does not automatically load
 in Cloud/Cowork sessions. Manual use of the shared skills remains
 available without a specific client.
 
+The offline [Guard and QA](guard-qa.md), [merge-ready](merge-ready.md) and
+[thread-watch](thread-watch.md) checks can be used from the reviewed checkout.
+The Guard hook adapter needs separate configuration and acceptance; it is not
+installed or enabled by the Claude profile. Check actual blocked operations
+in a live session and preserve client restrictions.
+
 Official documentation: [instructions](https://code.claude.com/docs/en/memory),
 [skills](https://code.claude.com/docs/en/skills),
 [subagents](https://code.claude.com/docs/en/sub-agents).

@@ -125,6 +125,28 @@ class MakeTests(unittest.TestCase):
                 self.command(self.home, *make, target, f"REVISION={bad}", data=raw, ok=False)
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_workflow_checks(self):
+        make = ("make", "--no-print-directory", "-C", str(ROOT))
+        for target, fixture, key, expected in (
+            ("guard", "guard.json", "decision", "allow"),
+            ("quality-gate", "quality-gate.json", "status", "ready"),
+            ("thread-watch", "thread-watch.json", "decision", "propose_reservation"),
+        ):
+            with self.subTest(target=target):
+                document = (ROOT / "docs" / fixture).read_text()
+                observed = json.loads(self.command(self.home, *make, target, data=document))
+                self.assertEqual(observed[key], expected)
+                self.command(self.home, *make, target, data="{}", ok=False)
+        demo = json.loads(self.command(self.home, *make, "thread-watch-demo"))
+        self.assertEqual(demo["dispatch_count"], 1)
+        self.assertFalse(demo["duplicate_reservation"])
+        self.command(self.home, *make, "merge-ready", ok=False)
+        self.command(self.home, *make, "merge-ready", f"PROJECT={self.home}",
+                     'MERGE_CONTRACT=$(error expansion)"; touch sentinel; #',
+                     "MERGE_CONTRACT_SHA256=" + "0" * 64, "MERGE_EVIDENCE=-", data="{}", ok=False)
+        self.assertFalse((ROOT / "sentinel").exists())
+        self.assertEqual(list(self.home.iterdir()), [])
+
     def test_optional(self):
         bundle = self.base / "offline bundle"
         payload = bundle / "payload"

@@ -242,6 +242,13 @@ No hace falta lanzar nuevos modelos, jobs de CI ni cambiar el arranque de Cloud.
 
 ## Actualizaciones y alcance
 
+Para cambios no triviales utiliza la revisión inicial consolidada y la entrega
+de evidencia prevista por las reglas compartidas. Los controles offline
+[Guard y QA](guard-qa.es.md), [merge-ready](merge-ready.es.md) y
+[thread-watch](thread-watch.es.md) se ejecutan desde un checkout revisado del
+arnés en el pin correspondiente. El perfil instalado no configura hooks ni un
+orquestador; respeta los permisos efectivos del cliente y no autoriza efectos.
+
 ### Actualización asistida
 
 En local y en Cloud, trabaja con una copia Git del proyecto por vez. Mantén
