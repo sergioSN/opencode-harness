@@ -25,6 +25,16 @@ If you switch between repositories or work with several agents, you can share a 
 
 Fix clear issues directly. Review a short plan for everyday work. Use [full SDD](skills/ship-change/SKILL.md) for critical risks, coordinated changes or explicit requests. OpenCode’s `/ship` adapts to risk. Request full SDD in `/ship` or explicitly invoke `ship-change` even for a typo.
 
+For non-trivial changes, consolidate decisions at the initial plan review and leave only outstanding human checks for the final review. Request an independent, read-only second opinion for high-risk changes or conflicting findings; never pretend one is available if it is not.
+
+| Optional check from the reviewed checkout | What it checks offline |
+| --- | --- |
+| `make guard` / `make quality-gate` | [Operation policy and quality evidence](docs/guard-qa.md), including SAST if already configured. |
+| `make merge-ready` | [Integration candidate](docs/merge-ready.md) bound to the SHA and required checks; never merges. |
+| `make thread-watch` / `make thread-watch-demo` | [Bounded recovery](docs/thread-watch.md); the host must verify and reserve the resume. |
+
+These checks require evidence from a trusted host. They neither authorize nor execute effects, install hooks, start models, resume live sessions or enable deployment. A new pin does not prove client activation.
+
 <a name="instalar"></a>
 <a name="local-codex-and-codex-cloud"></a>
 <a name="codex-local-y-codex-cloud"></a>

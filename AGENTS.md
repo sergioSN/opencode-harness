@@ -47,10 +47,23 @@ del proyecto y vuelve a evaluar si cambia el alcance.
   criterios verificables, riesgos, preguntas materiales y cómo comprobarlo.
   No requiere crear documentos SDD.
 
-En cualquier nivel, detén el trabajo afectado y consulta las decisiones
-pendientes que cambien el comportamiento. Reutiliza las decisiones y el plan
-ya autorizados sin pedir otra aprobación. Si una rutina no puede consultar,
-déjala pendiente. Conserva sus límites y permisos.
+### Parada 1: plan y decisiones, cuando aplique
+
+Directo no necesita una aprobación de plan artificial si el cambio es claro y
+no hay decisiones materiales pendientes. En plan ligero y SDD, reúne antes de
+editar el objetivo, alcance/exclusiones, criterios verificables, riesgos,
+decisiones de UX relevantes, preguntas materiales con una recomendación y
+comprobaciones. Presenta el conjunto en una sola revisión y consulta las
+preguntas que cambian el comportamiento. Si el mismo plan ya está autorizado,
+no repitas la aprobación. Agrupa las preguntas que ya conoces, no las anticipes
+inventando requisitos futuros.
+
+Entre paradas, resuelve bloqueos reversibles, gates, correcciones y revisión
+sin interrumpir por cada paso previamente acordado. Cualquier decisión nueva
+que cambie materialmente el alcance, aceptación, permisos, coste o efectos
+externos detiene sólo el trabajo afectado hasta consultar. Si una rutina no
+puede consultar, déjala pendiente. Conserva sus límites y permisos; reducir
+interrupciones no amplía autorizaciones.
 
 Aplica pruebas primero cuando corresponda y verifica en el punto de entrada
 real. Las skills `tdd`, `diagnosing-bugs`,
@@ -68,9 +81,53 @@ implementa refactoriza lo necesario, repite las pruebas y devuelve el diff
 a revisión. Si falta un revisor independiente, identifica la autorrevisión.
 Cuando se pida solo una revisión, entrega los hallazgos sin editar.
 
+Ante riesgo alto o costoso (por ejemplo, permisos, pérdida de datos, migración
+irreversible o una decisión arquitectónica difícil de revertir) o discrepancia
+material de spec/review, pide una segunda opinión de solo lectura (Wiseman)
+si hay un revisor independiente disponible y autorizado. No impongas un
+modelo/proveedor ni gasto. Dale el mismo SHA, criterios, diff y evidencia;
+resuelve discrepancias contrastando hechos, no votando. Si la independencia
+es exigida y no está disponible o sigue un desacuerdo material, el trabajo
+queda pendiente de esa comprobación; etiqueta la autorrevisión como tal.
+
+### Verificadores opcionales en el checkout revisado
+
+Si existe el checkout revisado del arnés y un anfitrión de confianza aporta
+políticas y evidencias verificadas, consulta `docs/guard-qa.es.md` y
+`docs/thread-watch.es.md` de ese checkout. `scripts/guard.py` comprueba una
+operación propuesta, `scripts/quality_gate.py` contrasta el inventario de
+checks con resultados observados para el SHA y `scripts/thread_watch.py`
+comprueba checkpoint, identidad, autorización, resultado y presupuesto antes
+de proponer una reserva de reanudación. Los veredictos no son permisos,
+no disparan operaciones y no se ejecutan hooks ni se reanudan sesiones por
+instalar las skills. El anfitrión debe comprobar la evidencia y reservar
+atómicamente antes de cualquier reintento; ausencia de respuesta no prueba
+que un intento no ocurrió. Si no existen el checkout o evidencia fiable, usa
+los controles nativos autorizados, declara las comprobaciones pendientes y
+no sustituyas esos límites por un veredicto simulado. Incluye SonarQube sólo
+si ya está configurado y autorizado; no lo instales ni contrates como gate
+por defecto.
+
+### Parada 2: entrega y comprobaciones humanas
+
 Actualiza la documentación enlazada desde el código y ejecuta los controles
-reales del proyecto. Separa lo comprobado de lo pendiente. No publiques,
-despliegues ni modifiques servicios externos sin autorización.
+reales del proyecto. En una entrega material relaciona cada criterio con su
+prueba/evidencia de la revisión exacta, gates ejecutados/no ejecutados y
+resultado de la revisión. Para directo basta una comprobación breve; no
+inventes documentos. Separa trabajo técnico pendiente de la lista de pruebas
+o decisiones que sólo la persona puede resolver. Si no queda ninguna de
+estas últimas, finaliza sin pedir aprobación rutinaria. Una página, captura o
+vídeo sólo si ayuda a entender/probar el cambio y no expone datos; no es una
+prueba adicional por sí sola.
+
+Un repositorio puede optar por verificar `merge-ready`: las evidencias del
+contrato aprobado deben corresponder al HEAD/base exactos y a sus gates y
+criterios, con revisión vigente y sin hallazgos materiales pendientes. No
+confundas una validación de evidencias aportadas con una atestación remota.
+Si cambian los SHAs o el contrato hay que revalidar. Listo para revisión o
+integración no significa integrado. No hagas merge, push, publiques,
+despliegues ni modifiques servicios externos sin autorización explícita y
+vigente para la acción correspondiente.
 
 ### Commits: convencionales, atómicos y en inglés
 

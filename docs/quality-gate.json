@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "policy": {
+    "project_id": "demo", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "required_local_checks": ["tests", "lint"], "sonarqube_configured": false
+  },
+  "evidence": {
+    "project_id": "demo", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "checks": [
+      {"id": "tests", "source": "local", "status": "passed", "exit_code": 0,
+       "artifact_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+      {"id": "lint", "source": "local", "status": "passed", "exit_code": 0,
+       "artifact_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+    ]
+  }
+}

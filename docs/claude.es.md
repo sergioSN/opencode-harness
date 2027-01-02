@@ -76,6 +76,12 @@ asistida y Claude Code en la nube quedan fuera: el perfil personal local no
 se carga automáticamente en sus sesiones Cloud/Cowork. El flujo manual desde las
 skills compartidas sigue disponible sin cliente específico.
 
+Los controles offline [Guard y QA](guard-qa.es.md), [merge-ready](merge-ready.es.md)
+y [thread-watch](thread-watch.es.md) se pueden usar desde el checkout revisado.
+El adaptador de hook de Guard requiere configuración y aceptación por separado;
+no se instala ni se activa con el perfil de Claude. Comprueba en una sesión real
+qué operaciones quedan bloqueadas y conserva las restricciones del cliente.
+
 Documentación oficial: [instrucciones](https://code.claude.com/docs/en/memory),
 [skills](https://code.claude.com/docs/en/skills),
 [subagentes](https://code.claude.com/docs/en/sub-agents).

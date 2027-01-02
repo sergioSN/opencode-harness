@@ -125,6 +125,65 @@ class MakeTests(unittest.TestCase):
                 self.command(self.home, *make, target, f"REVISION={bad}", data=raw, ok=False)
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_workflow_checks(self):
+        make = ("make", "--no-print-directory", "-C", str(ROOT))
+        for target, fixture, key, expected in (
+            ("guard", "guard.json", "decision", "allow"),
+            ("quality-gate", "quality-gate.json", "status", "ready"),
+            ("thread-watch", "thread-watch.json", "decision", "propose_reservation"),
+        ):
+            with self.subTest(target=target):
+                document = (ROOT / "docs" / fixture).read_text()
+                observed = json.loads(self.command(self.home, *make, target, data=document))
+                self.assertEqual(observed[key], expected)
+                self.command(self.home, *make, target, data="{}", ok=False)
+        demo = json.loads(self.command(self.home, *make, "thread-watch-demo"))
+        self.assertEqual(demo["dispatch_count"], 1)
+        self.assertFalse(demo["duplicate_reservation"])
+        self.command(self.home, *make, "merge-ready", ok=False)
+        self.command(self.home, *make, "merge-ready", f"PROJECT={self.home}",
+                     'MERGE_CONTRACT=$(error expansion)"; touch sentinel; #',
+                     "MERGE_CONTRACT_SHA256=" + "0" * 64, "MERGE_EVIDENCE=-", data="{}", ok=False)
+        self.assertFalse((ROOT / "sentinel").exists())
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_merge_ready_make_candidate(self):
+        project = self.base / "candidate with spaces"
+        project.mkdir()
+        git = ("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
+        self.command(project, *git, "init", "-q", "-b", "main")
+        path = project / "sample.txt"
+        path.write_text("Base\n")
+        self.command(project, *git, "add", "sample.txt")
+        self.command(project, *git, "commit", "-qm", "base")
+        base = self.command(project, *git, "rev-parse", "HEAD").strip()
+        self.command(project, *git, "switch", "-qc", "feature/example")
+        path.write_text("Candidate\n")
+        self.command(project, *git, "commit", "-qam", "change")
+        head = self.command(project, *git, "rev-parse", "HEAD").strip()
+        gate = {"id": "unit", "command": "pnpm test"}
+        contract = {"version": 1, "enabled": True, "base_sha": base,
+                    "target_ref": "refs/heads/main", "gates": [gate],
+                    "criteria": [{"id": "C1", "description": "Sample", "kind": "automated", "gates": ["unit"]}],
+                    "review_policy": {"independent_required": True, "second_opinion_required": False}}
+        contract_path = self.base / "approved contract.json"
+        contract_path.write_text(json.dumps(contract))
+        digest = hashlib.sha256(contract_path.read_bytes()).hexdigest()
+        revision = {"head_sha": head, "base_sha": base}
+        evidence = {"version": 1, "contract_sha256": digest, **revision,
+                    "gates": [{**gate, **revision, "state": "pass", "exit_code": 0, "evidence": "Synthetic test"}],
+                    "criteria": [{"id": "C1", **revision, "state": "pass", "evidence": "Synthetic result"}],
+                    "review": {**revision, "reviewer": "reviewer-a", "kind": "independent", "standards": "clean", "spec": "clean", "evidence": "Synthetic review"},
+                    "discrepancy": False, "second_opinion": None}
+        before = self.command(project, *git, "show-ref")
+        result = json.loads(self.command(self.home, "make", "--no-print-directory", "-C", str(ROOT),
+            "merge-ready", f"PROJECT={project}", f"MERGE_CONTRACT={contract_path}",
+            f"MERGE_CONTRACT_SHA256={digest}", "MERGE_EVIDENCE=-", data=json.dumps(evidence)))
+        self.assertEqual(result["status"], "candidate")
+        self.assertEqual(result["authorization"], "not_granted")
+        self.assertEqual(result["head_sha"], head)
+        self.assertEqual(self.command(project, *git, "show-ref"), before)
+
     def test_optional(self):
         bundle = self.base / "offline bundle"
         payload = bundle / "payload"

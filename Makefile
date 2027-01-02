@@ -36,6 +36,9 @@ override export SKILL := $(value SKILL)
 override export DIGEST := $(value DIGEST)
 override export RUNTIME := $(value RUNTIME)
 override export CATALOG_CHECKED := $(value CATALOG_CHECKED)
+override export MERGE_CONTRACT := $(value MERGE_CONTRACT)
+override export MERGE_CONTRACT_SHA256 := $(value MERGE_CONTRACT_SHA256)
+override export MERGE_EVIDENCE := $(value MERGE_EVIDENCE)
 
 # Use distinct ports to avoid EADDRINUSE when both servers run.
 OPENCHAMBER_PORT ?= 3001
@@ -68,6 +71,7 @@ CHECK_PROJECT = @test -n "$$PROJECT" && [[ "$$PROJECT" != -* ]] || { \
 
 # Offline front ends. Only the existing installers decide what may be written.
 .PHONY: docs quickstart preview install verify profile-doctor catalog catalog-check bundle bundle-verify
+.PHONY: guard quality-gate merge-ready thread-watch thread-watch-demo
 help:
 	@printf '%s\n' 'ai-dev-harness  |  make help for commands  |  make docs for guides' \
 	  'Codex local / Cloud and Claude Code (local)' \
@@ -78,6 +82,10 @@ help:
 	  'Offline skill catalog' \
 	  '  catalog      export JSON for HEAD without installing skills' \
 	  '  catalog-check REVISION=reviewed-full-SHA < snapshot.json' \
+	  'Offline workflow decision and evidence checks (never execute effects)' \
+	  '  guard / quality-gate / thread-watch  read a JSON document from stdin' \
+	  '  thread-watch-demo  synthetic recovery and reservation demonstration' \
+	  '  merge-ready  PROJECT=dir MERGE_CONTRACT=file MERGE_CONTRACT_SHA256=sha MERGE_EVIDENCE=file-or--' \
 	  'Optional offline skills' \
 	  '  bundle / bundle-verify   PROJECT= BUNDLE= SKILL= DIGEST= RUNTIME=codex|opencode' \
 	  '    Preview first. Writing requires APPLY=1 CATALOG_CHECKED=1.' \
@@ -92,7 +100,25 @@ docs:
 	  'docs/claude.md / docs/claude.es.md' \
 	  'NOTES.md / NOTAS.md' 'docs/skill-bundle.md / docs/skill-bundle.es.md' \
 	  'docs/skill-catalog.md / docs/skill-catalog.es.md' \
+	  'docs/guard-qa.md / docs/guard-qa.es.md' 'docs/merge-ready.md / docs/merge-ready.es.md' \
+	  'docs/thread-watch.md / docs/thread-watch.es.md' \
 	  'CONTRIBUTING.md / CONTRIBUTING.es.md'
+
+# These targets consume evidence, not arbitrary shell commands or destinations.
+# No target opens a PR, calls an external service or starts/resumes a live session.
+guard quality-gate thread-watch thread-watch-demo:
+	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
+	case "$@" in \
+	  guard) exec python3 -I -B scripts/guard.py ;; \
+	  quality-gate) exec python3 -I -B scripts/quality_gate.py ;; \
+	  thread-watch) exec python3 -I -B scripts/thread_watch.py ;; \
+	  thread-watch-demo) exec python3 -I -B scripts/thread_watch_demo.py ;; \
+	esac
+
+merge-ready:
+	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \
+	test -n "$$PROJECT" && test -n "$$MERGE_CONTRACT" && test -n "$$MERGE_CONTRACT_SHA256" && test -n "$$MERGE_EVIDENCE" || { echo 'Set PROJECT, MERGE_CONTRACT, MERGE_CONTRACT_SHA256 and MERGE_EVIDENCE' >&2; exit 2; }; \
+	exec python3 -I -B scripts/merge_ready.py --project="$$PROJECT" --contract="$$MERGE_CONTRACT" --contract-sha256="$$MERGE_CONTRACT_SHA256" --evidence="$$MERGE_EVIDENCE"
 
 catalog catalog-check:
 	@set -eu; test "$$HARNESS_FILE" -ef Makefile || { echo "Run make -C from outside the checkout" >&2; exit 2; }; \

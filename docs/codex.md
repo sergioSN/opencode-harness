@@ -192,6 +192,13 @@ of documentation locally. Leave unmeasured values unknown. No telemetry.
 
 ## Updates and scope
 
+For non-trivial changes, use the consolidated initial review and evidence
+handoff described by the shared rules. The offline checks
+[Guard and QA](guard-qa.md), [merge-ready](merge-ready.md) and
+[thread-watch](thread-watch.md) run from a reviewed harness checkout at the
+matching pin. The installed profile does not configure hooks or an orchestrator;
+respect effective client permissions, and treat no check as effect authorization.
+
 <a name="actualización-asistida"></a>
 
 ### Preview the update

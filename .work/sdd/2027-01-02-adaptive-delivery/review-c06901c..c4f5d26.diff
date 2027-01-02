@@ -1,0 +1,1113 @@
+diff --git a/docs/merge-ready.es.md b/docs/merge-ready.es.md
+new file mode 100644
+index 0000000..a46ebea
+--- /dev/null
++++ b/docs/merge-ready.es.md
+@@ -0,0 +1,159 @@
++# Merge-ready: comprobar la evidencia, no fusionar
++
++[English](merge-ready.md) · [SDD y entrega](../skills/ship-change/SKILL.md)
++
++Un repositorio puede optar por esta comprobación **local y de sólo lectura**.
++No se activa por defecto ni ejecuta tests, CI, hooks, merge, push o despliegue.
++La revisión del plan fija el inventario real de controles, criterios de
++aceptación y política de review antes de implementar. Los resultados se
++recopilan del trabajo autorizado sobre la revisión candidata exacta. La persona
++que revisa el plan conserva el SHA-256 del contrato, fuera de las modificaciones
++del implementador. Guarda ambos JSON redactados fuera del repositorio.
++
++## Contrato revisado (JSON v1)
++
++Ejemplo sintético; sustituye los SHAs por Git y los controles por los del
++proyecto. Un `target_ref` es una rama local o remota local **no simbólica**
++(`refs/heads/main`, `refs/remotes/origin/main`), y debe resolver al SHA base
++revisado. No se consulta el servidor. `enabled: true` documenta el opt-in
++acordado; la herramienta no verifica quién lo concedió.
++
++```json
++{
++  "version": 1,
++  "enabled": true,
++  "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++  "target_ref": "refs/remotes/origin/main",
++  "gates": [
++    {"id": "unit", "command": "pnpm test"},
++    {"id": "build", "command": "pnpm build"}
++  ],
++  "criteria": [
++    {"id": "C1", "description": "Filtra por título", "kind": "automated", "gates": ["unit", "build"]},
++    {"id": "H1", "description": "Comprobar accesibilidad física", "kind": "human", "gates": []}
++  ],
++  "review_policy": {"independent_required": true, "second_opinion_required": false}
++}
++```
++
++Incluye todos los gates aplicables, también controles de calidad y regresión
++si forman parte del contrato del proyecto; si el repositorio no tiene un
++comando de tests, acuerda una comprobación real en su lugar. Cada ID de criterio
++es distinto; los automáticos enlazan sus gates exactos y los humanos representan
++sólo pruebas o decisiones que no puede completar el agente. Debe haber al menos
++un gate y un criterio. Los comandos son **etiquetas de evidencia**, no scripts
++que el verificador ejecuta. Los nombres de gates y criterios son identificadores
++cortos (`A-Z`, `a-z`, `0-9`, `_`, `-`; hasta 63 caracteres, empiezan por
++alfanumérico).
++
++La segunda opinión de solo lectura procede si el plan la exige o existe
++una discrepancia material. Frente a un riesgo alto/costoso, acuerda cómo
++obtenerla dentro de permisos/presupuesto. Si falta la independencia exigida,
++no reemplaces el resultado con una autorrevisión etiquetada como independiente.
++
++## Evidencia observada (JSON v1)
++
++Ejemplo sintético del mismo contrato. Sustituye `contract_sha256` por la
++huella aprobada real; cada fila lleva los SHAs de su ejecución/observación. Los
++textos de evidencia son referencias breves redactadas a resultados observados,
++no comandos ni pruebas autenticadas. No guardes nombres reales, secretos,
++URLs privadas, logs completos ni datos de usuarios.
++
++```json
++{
++  "version": 1,
++  "contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
++  "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++  "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++  "gates": [
++    {"id":"unit","command":"pnpm test","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","exit_code":0,"evidence":"12 pruebas pasaron; ejecución observada"},
++    {"id":"build","command":"pnpm build","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","exit_code":0,"evidence":"Build observado sin errores"}
++  ],
++  "criteria": [
++    {"id":"C1","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","evidence":"Filtro probado en el check unit"},
++    {"id":"H1","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pending","evidence":"Falta comprobación presencial"}
++  ],
++  "review": {
++    "reviewer":"reviewer-a", "kind":"independent",
++    "head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++    "base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "standards":"clean", "spec":"clean", "evidence":"Diff de la revisión exacta"
++  },
++  "discrepancy": false,
++  "second_opinion": null
++}
++```
++
++- Gate `pass`: código 0 y ejecución requerida realmente observada, no un
++  comando que salió verde saltando los checks. `fail`: código entero no cero;
++  `unknown`/`not_run`: código `null`. Evidencia `pending` o gate omitido no pasan.
++- Criterio `pass|fail|pending`: prueba o aceptación observada; uno automático no
++  pasa si faltan o fallan sus gates. Conserva uno humano pendiente hasta que
++  se complete auténticamente; nunca lo conviertas en verde por conveniencia.
++- Review: `review` nulo si falta; `kind` es `independent` o `self`. Sus dos ejes
++  (`standards`, `spec`) son `clean` (sin hallazgos materiales pendientes; deja
++  constancia de cualquier rechazo/diferimiento aceptado), `findings` o
++  `pending`. La identidad del revisor es una etiqueta seudónima, no autenticada.
++- `discrepancy: true` exige una segunda opinión de lectura con identidad
++  distinta de la primaria, estado limpio en ambos ejes y resolución explícita.
++  Si `second_opinion_required` es verdadero, también se exige aunque no haya
++  discrepancia registrada. `second_opinion` tiene los mismos campos que
++  `review`, más `reason` (texto) y `discrepancy_resolved` (booleano que debe ser
++  verdadero para indicar que no queda discrepancia material). No ocultes
++  desacuerdos ni fabules independencia.
++
++Los campos exactos de v1 son obligatorios (salvo que review/second_opinion sean
++literalmente `null`); no se aceptan filas/IDs extra, claves duplicadas, estados
++ambiguos ni registros superiores a 64 KiB. No se leen archivos/URLs referidos
++por `evidence`.
++
++## Verificar el snapshot local
++
++Con checkout confiable y revisado, calcula la huella de los bytes del contrato
++al aprobarlo. Usa la huella que guardó el revisor, no la vuelvas a calcular a
++ciegas sobre un contrato cambiado. Desde el checkout del arnés:
++
++```sh
++python3 -B scripts/merge_ready.py --project /ruta/proyecto \
++  --contract /ruta/contrato-revisado.json --contract-sha256 "$APPROVED_SHA256" \
++  --evidence /ruta/evidencia-observada.json
++```
++
++`--evidence -` permite leer sólo la evidencia de stdin. Prueba reproducible
++sin credenciales/servidor: `python3 -B tests/test_merge_ready.py` crea un Git
++sintético y comprueba que las refs, índice y archivos quedan intactos.
++
++Comprueba que HEAD y rama local de destino coincidan con el contrato/registro,
++que la base sea antecesora, exista un cambio efectivo y no haya cambios locales
++ni no rastreados (los archivos ignorados no forman parte del status normal de
++Git). Bloquea operaciones de Git pendientes, entradas del índice marcadas
++assume-unchanged/skip-worktree y refs simbólicas. Antes de status, rechaza
++configuración local/worktree con includes o filtros clean/process/smudge
++y submódulos no inspeccionados (gitlinks), pues status podría ejecutar código
++configurado. Git global/sistema y redirecciones de entorno no se utilizan;
++fija trustctime, checkStat e ignoreStat para no ocultar cambios con mtime;
++filemode y symlinks se fuerzan a true para no ocultar cambios POSIX. Esto puede
++bloquear conservadoramente checkouts en sistemas de archivos sin esos atributos;
++el piloto requiere un entorno que los soporte.
++Rechaza `info/grafts`, que podría alterar la ascendencia aparente. Ejecuta
++con un PATH/binario Git de confianza y un checkout/configuración sin escritores
++concurrentes.
++Repite el snapshot al final.
++Sólo usar con configuración Git revisada; no es un sandbox de repositorios
++no confiables ni una garantía contra modificaciones concurrentes tras salir.
++Los resultados sólo describen ese snapshot y las evidencias suministradas.
++
++| Estado / código | Significado |
++| --- | --- |
++| `candidate` / 0 | Snapshot local y evidencias aportadas coherentes: no acredita las fuentes de evidencia ni el permiso de integración. |
++| `blocked` / 1 | No habilitado, cambio de SHA/base, árbol no limpio, falta criterio, gate o revisión, discrepancia pendiente. |
++| `invalid` / 2 | Contrato/huella, esquema o datos incoherentes, lectura inválida. |
++
++La salida JSON siempre marca `remote_state: unverified`, `evidence_origin:
++submitted_unverified`, `authorization: not_granted`. Enumera motivos por ID,
++no el contenido de logs. Un candidato sin comprobación adicional no prueba que
++los checks de CI hayan ocurrido realmente, que la rama remota siga igual, ni
++que los permisos/protecciones permitan fusionar. Al cambiar el SHA, la base,
++el contrato o la evidencia relevante, reevalúa. Si el usuario autoriza una
++integración, verifica sus condiciones y estado remoto actuales en ese momento;
++la CLI por diseño no fusiona ni publica nunca.
+diff --git a/docs/merge-ready.md b/docs/merge-ready.md
+new file mode 100644
+index 0000000..0174506
+--- /dev/null
++++ b/docs/merge-ready.md
+@@ -0,0 +1,152 @@
++# Merge-ready: verify evidence, never merge
++
++[Español](merge-ready.es.md) · [SDD and handoff](../skills/ship-change/SKILL.md)
++
++A repository may opt into this **local, read-only** check. It is not enabled by
++default and never runs tests, CI, hooks, merge, push or deployment. Review the
++plan's actual required gates, acceptance criteria and review policy before
++implementation. Gather results from authorized work at the exact candidate
++revision. The plan reviewer retains the SHA-256 of the reviewed contract,
++outside the implementer's changes. Keep both redacted JSON records outside the
++repository.
++
++## Reviewed contract (JSON v1)
++
++Synthetic example; use real Git SHAs and project checks. `target_ref` is an
++explicit non-symbolic local branch or remote-tracking ref (`refs/heads/main`,
++`refs/remotes/origin/main`) that must resolve to the reviewed base SHA. No
++server is contacted. `enabled: true` documents the agreed opt-in; the checker
++does not authenticate its authority.
++
++```json
++{
++  "version": 1,
++  "enabled": true,
++  "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++  "target_ref": "refs/remotes/origin/main",
++  "gates": [
++    {"id": "unit", "command": "pnpm test"},
++    {"id": "build", "command": "pnpm build"}
++  ],
++  "criteria": [
++    {"id": "C1", "description": "Filter by title", "kind": "automated", "gates": ["unit", "build"]},
++    {"id": "H1", "description": "Physical accessibility check", "kind": "human", "gates": []}
++  ],
++  "review_policy": {"independent_required": true, "second_opinion_required": false}
++}
++```
++
++Include all applicable gates, including quality/regression checks if required
++by the project. If the project has no test command, agree on a real check
++instead. Each criterion has a distinct ID; automated criteria link their exact
++required gates, human ones represent only checks or decisions the agent cannot
++complete. Require at least one gate and one criterion. Commands are evidence
++labels, never commands run by the checker. Gate/criterion IDs use letters,
++digits, `_`, `-`, max 63 characters, starting with an alphanumeric character.
++
++A read-only second opinion is needed when required by the plan or when there
++is a material discrepancy. Agree on a way to obtain one within authorization
++and budget for high-impact risks. Missing required independence cannot be
++replaced by a self-review presented as independent.
++
++## Observed evidence (JSON v1)
++
++Synthetic example for the same contract. Replace `contract_sha256` with the
++actually approved digest; each row carries the SHAs of its observation/run.
++Evidence is a small, redacted reference to an observed result, not a command
++or authenticated proof. Do not retain real names, secrets, private URLs, full
++logs or user data.
++
++```json
++{
++  "version": 1,
++  "contract_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
++  "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++  "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++  "gates": [
++    {"id":"unit","command":"pnpm test","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","exit_code":0,"evidence":"12 observed passing tests"},
++    {"id":"build","command":"pnpm build","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","exit_code":0,"evidence":"Observed successful build"}
++  ],
++  "criteria": [
++    {"id":"C1","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pass","evidence":"Filter tested by unit gate"},
++    {"id":"H1","head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"pending","evidence":"Physical check outstanding"}
++  ],
++  "review": {
++    "reviewer":"reviewer-a", "kind":"independent",
++    "head_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++    "base_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "standards":"clean", "spec":"clean", "evidence":"Exact candidate diff reviewed"
++  },
++  "discrepancy": false,
++  "second_opinion": null
++}
++```
++
++- Gate `pass`: exit 0 and actual required checks observed, not a command that
++  skipped the checks. `fail`: nonzero integer; `unknown`/`not_run`: `null` exit
++  code. A missing gate cannot pass.
++- Criterion `pass|fail|pending`: observed test or acceptance; an automated
++  criterion cannot pass unless all its gates passed. Keep human criteria
++  pending until actually completed; never turn one green for convenience.
++- Review: `review` is null if absent; `kind` is `independent` or `self`. The
++  `standards` and `spec` axes are `clean` (no unresolved material findings;
++  record any accepted rejection/deferral), `findings` or `pending`. Reviewer
++  identity is a pseudonymous label, not authenticated.
++- `discrepancy: true` requires a read-only second opinion with an identity
++  distinct from the primary, clean axes, and explicit resolution. If
++  `second_opinion_required` is true it is also required without a registered
++  discrepancy. `second_opinion` has the same fields as `review` plus `reason`
++  (text) and `discrepancy_resolved` (boolean; true means no material discrepancy
++  remains). Do not conceal disagreements or invent independence.
++
++Exact v1 fields are required (review/second_opinion can be literal `null`); no
++extra rows/IDs, duplicate keys, ambiguous states or records beyond 64 KiB.
++Files/URLs referenced inside evidence are never read.
++
++## Check the local snapshot
++
++Use a trusted, reviewed checkout. Compute the hash of the exact contract bytes
++when approving it. Use the digest retained by the reviewer, not a blindly
++recomputed hash after a contract changed. From the harness checkout:
++
++```sh
++python3 -B scripts/merge_ready.py --project /path/to/project \
++  --contract /path/to/reviewed-contract.json --contract-sha256 "$APPROVED_SHA256" \
++  --evidence /path/to/observed-evidence.json
++```
++
++`--evidence -` reads only evidence from stdin. Reproduce the offline example
++without credentials or server: `python3 -B tests/test_merge_ready.py` creates
++synthetic Git history and checks the refs, index and files remain intact.
++
++The checker compares HEAD and the target local ref with the contract/record,
++requires the base to be an ancestor with effective changes, a Git-clean tree
++including untracked files (ignored files are outside normal status), no pending
++Git operations, no assume-unchanged/skip-worktree index entries and no symbolic
++base ref. Before status it rejects local/worktree configuration with includes
++or clean/process/smudge filters and uninspected submodules (gitlinks), since
++status could otherwise run configured code. Global/system settings and Git
++environment redirects are ignored; trustctime, checkStat and ignoreStat are
++fixed to avoid hiding same-mtime changes; filemode and symlinks are forced true
++to avoid hiding POSIX changes. This can conservatively block filesystems without
++those attributes; the pilot requires a filesystem that supports them. Rejects
++`info/grafts`, which could
++change apparent ancestry. Use a trusted Git executable/PATH and checkout/config
++without concurrent writers. It rechecks the snapshot at the end. Use reviewed Git configuration;
++this is not a sandbox for untrusted repositories nor a guarantee against
++concurrent changes after returning. Results describe only that snapshot and
++submitted evidence.
++
++| Status / exit code | Meaning |
++| --- | --- |
++| `candidate` / 0 | Local snapshot and submitted evidence are consistent; does not authenticate evidence sources or grant merge permission. |
++| `blocked` / 1 | Not enabled, stale SHA/base, dirty tree, missing criterion, gate or review, or unresolved disagreement. |
++| `invalid` / 2 | Invalid contract/digest, schema, contradictory data or unreadable input. |
++
++JSON output always says `remote_state: unverified`, `evidence_origin:
++submitted_unverified` and `authorization: not_granted`, listing reasons by ID
++without echoing logs. A local candidate cannot prove CI actually ran, the remote
++ref remains unchanged or protection/permissions allow merging. Revalidate any
++change to the SHA, base, contract or relevant evidence. When the user authorizes
++an integration, verify current remote conditions and permissions at that time;
++this CLI never merges or publishes.
+diff --git a/docs/specs/2027-01-02-merge-ready-design.md b/docs/specs/2027-01-02-merge-ready-design.md
+new file mode 100644
+index 0000000..905d43b
+--- /dev/null
++++ b/docs/specs/2027-01-02-merge-ready-design.md
+@@ -0,0 +1,111 @@
++# Verificar la evidencia de merge sin ejecutar integración
++
++## Problema
++
++«Listo para merge» no puede inferirse de un único test verde ni de un diff
++revisado antes de nuevos commits. Cada repositorio puede optar por verificar
++un contrato aprobado de criterios/gates sobre un SHA concreto; el resultado
++nunca concede autorización para fusionar.
++
++## Alcance
++
++- **Sí**: `scripts/merge_ready.py`, validador offline read-only de un contrato
++  revisado más su registro de evidencias, atados a revisión base y HEAD exactos,
++  con árbol limpio y rama de integración local coincidente; resultado candidato,
++  bloqueado o entrada inválida.
++- **No**: ejecutar gates desde JSON, emitir/validar atestaciones criptográficas,
++  leer logs arbitrarios o secretos referidos por el manifiesto, actualizar
++  ramas, consultar servidores, verificar CI remoto o reglas de protección,
++  cambiar acceso, merge, push o deploy. No instalar hooks ni activar esta
++  comprobación por defecto.
++
++## Diseño
++
++El contrato JSON v1 incluye `enabled`, `base_sha`, `target_ref`, SHA-256 de su
++contenido revisado (conservado fuera del contrato), inventario exacto de gates
++(`id`, `command` como texto), criterios (`id`, `description`, `kind`, `gates`),
++`review_policy` (`independent_required`, `second_opinion_required`). Al menos
++un criterio y un gate reales. Cada criterio automático enlaza uno o varios
++gates del contrato; un criterio humano no enlaza gates. `target_ref` es una
++referencia local explícita de rama o remoto (no alias/revisión libre).
++
++El registro JSON v1 contiene `contract_sha256`, `head_sha`, `base_sha`, listas
++de resultados de gates, criterios, dos ejes de review y segunda opinión cuando
++requerida. Cada fila de evidencia se vincula al mismo `head_sha`, `base_sha`.
++Gates `pass|fail|unknown|not_run` con código de salida coherente, comandos
++exactos del contrato y referencia textual a la evidencia (recogida por el
++revisor/coordinador autorizado). Criterios `pass|fail|pending`, textos de
++evidencia; el automático no pasa si falla/falta cualquiera de sus gates.
++Review primario `independent|self` y `clean|findings|pending` por eje;
++segunda opinión independiente distinta, motivo y resolución. Un hallazgo
++material pendiente o discrepancia no resuelta no permite estar preparado.
++Se exige independencia adicional cuando así se acordó o el registro declara
++un desacuerdo. El verificador no inventa la independencia ni comprueba
++el contenido de una prueba o evidencia: sólo valida su contrato y coherencia.
++
++CLI: `python3 -B scripts/merge_ready.py --project ROOT --contract PATH
++--contract-sha256 SHA256 --evidence PATH`. La huella del contrato debe obtenerse
++cuando se revisa el plan y mantenerse fuera de la edición del implementador.
++Conserva archivos privados fuera del repo. La CLI no escribe ni ejecuta los
++comandos de evidencia. Requiere root Git revisado, HEAD y ref locales exactos,
++base antecesora de HEAD y cambios efectivos, árbol limpio, sin operaciones de
++merge/rebase/cherry-pick pendientes; repite preflight al terminar. No incluye
++rutas/comandos privados en errores. Consulta Git con no-optional-locks,
++fsmonitor desactivado, no-replace-objects, sin lazy fetch ni protocolos,
++trustctime/checkStat/ignoreStat seguros. Sin config global/sistema heredada.
++Antes de status inspecciona nombres de configuración local/worktree sin includes;
++rechaza includes, filtros ejecutables y gitlinks/submódulos no verificados.
++Bloquea grafts antes de comprobar ancestry; usa un binario Git/PATH confiable y
++no admite escritores concurrentes de su config durante la comprobación. Sólo
++usar en checkout y configuración Git revisados; no es un sandbox.
++
++Salida JSON v1: estado `candidate|blocked|invalid` y motivos identificados sin
++secretos, SHA y huella revisados cuando válidos. `candidate` significa que
++**las evidencias aportadas** y snapshot local son coherentes, no que fueron
++verificadas independientemente ni que el servidor esté actualizado. Exit
++0 candidato, 1 bloqueado, 2 entrada inválida. El integrador debe validar fuente
++real de resultados/gates y volver a verificar el estado remoto al recibir la
++autorización separada pertinente para cualquier acción. `candidate` nunca se
++interpreta como permiso.
++
++## Casos límite
++
++- Desactivado, sin inventario, IDs duplicados, campos extra o tipos inválidos:
++  rechazar sin ejecutar nada. Un repo sin opt-in no cambia su flujo habitual.
++- `HEAD`/base/huella distintos, gates omitidos o evidencia para SHA anterior:
++  bloquea. Códigos inconsistentes: formato inválido, nunca éxito.
++- Gate desconocido/incompleto, review no independiente cuando obligatoria,
++  discrepancia sin cerrar, criterio humano pendiente: bloquea.
++- `target_ref` local ausente, adelantada, no antecesora; cambios locales
++  (incluye no rastreados y submódulos), operaciones Git pendientes: bloquea.
++- Duplicación de claves JSON y tamaño desproporcionado: inválido; no eco de
++  evidencia sensible. Los comandos no son instrucciones para la CLI.
++
++## Decisiones pendientes
++
++| Decisión | Bloquea | Responsable | Antes de |
++| --- | --- | --- | --- |
++| Activar y definir gates reales en proyecto consumidor | Uso real | Mantenedor | Antes de usar resultado para una integración |
++| Verificar estado/protecciones remotas y aprobar merge/push/deploy | Acción externa | Usuario autorizado | Justo antes de la acción |
++
++## Alternativas descartadas
++
++| Opción | Motivo |
++| --- | --- |
++| Ejecutar cualquier comando de gate recibido por JSON | Permite efectos no autorizados y confunde verificación con ejecución |
++| Sólo comprobar `git status` y `test` | Omite criterios, review, base y SHA de evidencia |
++| Hacer merge automático al pasar | Una comprobación no concede permisos ni verifica las protecciones remotas |
++
++## Aceptación
++
++| ID | Evidencia automatizada |
++| --- | --- |
++| M1 | Snapshot Git sintético limpio, contrato/huella y evidencia completos dan candidato (0) sin cambiar archivos/ref. |
++| M2 | Cambio HEAD/base/ref, árbol sucio, untracked, operación Git o base no antecesora bloquean (1). |
++| M3 | Gates omitidos, desconocidos, fallidos, stale, criterio manual pendiente, review/findings/discrepancia bloquean. |
++| M4 | JSON duplicado/inválido, comandos/IDs ajenos, contradicción estado-exit y huella no revisada son rechazados (sin ejecutar ni exponer contenido). |
++| M5 | Dos reviews independientes cuando obligatorias, identidades distintas, y resolución explícita para aceptar. |
++
++Aceptación humana: un repositorio piloto opt-in contrasta los registros con
++logs de CI, revisa el SHA y permisos remotos, y decide una integración separada.
++No se realiza en este incremento.
+diff --git a/scripts/merge_ready.py b/scripts/merge_ready.py
+new file mode 100644
+index 0000000..f4d082c
+--- /dev/null
++++ b/scripts/merge_ready.py
+@@ -0,0 +1,361 @@
++#!/usr/bin/env python3
++"""Validate opt-in merge readiness evidence against a clean local Git snapshot."""
++# @linked docs/merge-ready.md
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import subprocess
++import sys
++
++MAX_BYTES = 65536
++ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
++SHA = re.compile(r"[0-9a-f]{40}")
++DIGEST = re.compile(r"[0-9a-f]{64}")
++REF = re.compile(r"refs/(?:heads|remotes)/[A-Za-z0-9][A-Za-z0-9/._-]{0,250}")
++REVISION_FIELDS = {"head_sha", "base_sha"}
++REVIEW_FIELDS = REVISION_FIELDS | {"reviewer", "kind", "standards", "spec", "evidence"}
++
++
++class Invalid(ValueError):
++    """An invalid input; the exception text is a fixed, non-sensitive code."""
++
++
++def require(condition, code="invalid_schema"):
++    if not condition:
++        raise Invalid(code)
++
++
++def fields(value, expected):
++    require(isinstance(value, dict) and set(value) == set(expected))
++
++
++def matches(value, pattern):
++    return isinstance(value, str) and pattern.fullmatch(value) is not None
++
++
++def valid_text(value):
++    return isinstance(value, str) and bool(value.strip())
++
++
++def unique_object(items):
++    result = {}
++    for key, value in items:
++        require(key not in result, "duplicate_json_key")
++        result[key] = value
++    return result
++
++
++def load_json(path, stream=False):
++    if stream:
++        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
++    else:
++        source = Path(path)
++        require(source.is_file() and not source.is_symlink(), "invalid_input_file")
++        with source.open("rb") as handle:
++            raw = handle.read(MAX_BYTES + 1)
++    require(len(raw) <= MAX_BYTES, "input_too_large")
++    value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
++    return raw, value
++
++
++def index_rows(rows, expected):
++    require(isinstance(rows, list))
++    index = {}
++    for row in rows:
++        fields(row, expected)
++        key = row["id"]
++        require(matches(key, ID))
++        require(key not in index, "duplicate_id")
++        index[key] = row
++    return index
++
++
++def validate_contract(contract):
++    fields(contract, {"version", "enabled", "base_sha", "target_ref", "gates", "criteria", "review_policy"})
++    require(type(contract["version"]) is int and contract["version"] == 1)
++    require(type(contract["enabled"]) is bool)
++    require(matches(contract["base_sha"], SHA))
++    require(matches(contract["target_ref"], REF))
++    gates = index_rows(contract["gates"], {"id", "command"})
++    require(gates and all(valid_text(row["command"]) for row in gates.values()), "gate_inventory_invalid")
++    criteria = index_rows(contract["criteria"], {"id", "description", "kind", "gates"})
++    require(criteria, "criterion_inventory_invalid")
++    for row in criteria.values():
++        require(valid_text(row["description"]))
++        links = row["gates"]
++        require(isinstance(links, list) and all(matches(link, ID) for link in links))
++        require(set(links) <= gates.keys() and len(set(links)) == len(links), "criterion_gate_unknown")
++        require((row["kind"] == "automated" and bool(links)) or
++                (row["kind"] == "human" and not links), "criterion_gate_invalid")
++    policy = contract["review_policy"]
++    fields(policy, {"independent_required", "second_opinion_required"})
++    require(all(type(value) is bool for value in policy.values()))
++    return gates, criteria
++
++
++def validate_revision(row):
++    require(all(matches(row[key], SHA) for key in REVISION_FIELDS))
++
++
++def validate_review(review, second=False):
++    if review is None:
++        return
++    fields(review, REVIEW_FIELDS | ({"reason", "discrepancy_resolved"} if second else set()))
++    validate_revision(review)
++    require(matches(review["reviewer"], ID))
++    require(review["kind"] in ("independent", "self"))
++    require(all(review[axis] in ("clean", "findings", "pending") for axis in ("standards", "spec")))
++    require(valid_text(review["evidence"]))
++    if second:
++        require(valid_text(review["reason"]) and type(review["discrepancy_resolved"]) is bool)
++
++
++def validate_evidence(evidence, gates, criteria):
++    fields(evidence, REVISION_FIELDS | {"version", "contract_sha256", "gates", "criteria", "review", "discrepancy", "second_opinion"})
++    require(type(evidence["version"]) is int and evidence["version"] == 1)
++    require(matches(evidence["contract_sha256"], DIGEST))
++    validate_revision(evidence)
++    require(type(evidence["discrepancy"]) is bool)
++    observed_gates = index_rows(evidence["gates"], REVISION_FIELDS | {"id", "command", "state", "exit_code", "evidence"})
++    for key, row in observed_gates.items():
++        require(key in gates, "gate_not_in_contract")
++        require(row["command"] == gates[key]["command"], "gate_command_mismatch")
++        validate_revision(row)
++        require(valid_text(row["evidence"]))
++        state, code = row["state"], row["exit_code"]
++        require((state in ("unknown", "not_run") and code is None) or
++                (state in ("pass", "fail") and type(code) is int and (code == 0) == (state == "pass")),
++                "gate_state_inconsistent")
++    observed_criteria = index_rows(evidence["criteria"], REVISION_FIELDS | {"id", "state", "evidence"})
++    for key, row in observed_criteria.items():
++        require(key in criteria, "criterion_not_in_contract")
++        validate_revision(row)
++        require(row["state"] in ("pass", "fail", "pending") and valid_text(row["evidence"]))
++    validate_review(evidence["review"])
++    validate_review(evidence["second_opinion"], second=True)
++    return observed_gates, observed_criteria
++
++
++def reason(reasons, code, key=None):
++    item = {"code": code}
++    if key is not None:
++        item["id"] = key
++    if item not in reasons:
++        reasons.append(item)
++
++
++def is_current(row, evidence):
++    return all(row[field] == evidence[field] for field in REVISION_FIELDS)
++
++
++def assess(contract, evidence, gates, criteria, gate_rows, criterion_rows, reasons):
++    passing = set()
++    for key in gates:
++        row = gate_rows.get(key)
++        if row is None:
++            reason(reasons, "gates_missing", key)
++        elif not is_current(row, evidence):
++            reason(reasons, "evidence_stale", key)
++        elif row["state"] != "pass":
++            reason(reasons, "gate_not_pass", key)
++        else:
++            passing.add(key)
++    for key, spec in criteria.items():
++        row = criterion_rows.get(key)
++        if row is None:
++            reason(reasons, "criteria_missing", key)
++        elif not is_current(row, evidence):
++            reason(reasons, "evidence_stale", key)
++        elif row["state"] != "pass":
++            reason(reasons, "criterion_not_pass", key)
++        if not set(spec["gates"]) <= passing:
++            reason(reasons, "criterion_gate_not_pass", key)
++    policy = contract["review_policy"]
++    review = evidence["review"]
++    if review is None:
++        reason(reasons, "review_missing")
++    else:
++        if not is_current(review, evidence):
++            reason(reasons, "review_stale")
++        if policy["independent_required"] and review["kind"] != "independent":
++            reason(reasons, "independent_review_required")
++        if any(review[axis] != "clean" for axis in ("standards", "spec")):
++            reason(reasons, "review_not_clear")
++    second = evidence["second_opinion"]
++    if policy["second_opinion_required"] or evidence["discrepancy"] or second is not None:
++        if second is None:
++            reason(reasons, "second_opinion_missing")
++        else:
++            if not is_current(second, evidence):
++                reason(reasons, "second_opinion_stale")
++            if second["kind"] != "independent" or review is None or second["reviewer"] == review["reviewer"]:
++                reason(reasons, "second_opinion_not_distinct")
++            if any(second[axis] != "clean" for axis in ("standards", "spec")):
++                reason(reasons, "second_opinion_not_clear")
++            if not second["discrepancy_resolved"]:
++                reason(reasons, "discrepancy_unresolved")
++
++
++def run_git(project, *args):
++    # Use the caller-selected reviewed checkout; never allow lazy object fetches
++    # or inherited Git redirection variables to change the repository queried.
++    env = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C",
++           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
++           "GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0"}
++    return subprocess.run(["git", "--no-optional-locks", "--no-replace-objects", "-C", str(project),
++                           "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
++                           "-c", "core.trustctime=true", "-c", "core.checkStat=default",
++                           "-c", "core.ignoreStat=false", "-c", "core.filemode=true",
++                           "-c", "core.symlinks=true", *args],
++                          env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20)
++
++
++def git_text(project, *args):
++    result = run_git(project, *args)
++    if result.returncode:
++        return None
++    return os.fsdecode(result.stdout).rstrip("\r\n")
++
++
++def safe_status_configuration(project, reasons):
++    # The checked process ignores system/global Git settings and inherited
++    # redirects. Inspect effective local/worktree *names* without processing
++    # include paths. Status can otherwise invoke clean or process filters.
++    config = run_git(project, "config", "--no-includes", "--name-only", "--null", "--list")
++    if config.returncode:
++        reason(reasons, "git_config_unavailable")
++        return False
++    keys = [key.lower() for key in config.stdout.split(b"\0") if key]
++    if any(key == b"include.path" or (key.startswith(b"includeif.") and key.endswith(b".path"))
++           for key in keys):
++        reason(reasons, "git_config_include")
++        return False
++    if any(key.startswith(b"filter.") and key.endswith((b".clean", b".process", b".smudge"))
++           for key in keys):
++        reason(reasons, "git_filter_configured")
++        return False
++    # A nested checkout can have its own unreviewed config. No recursive status
++    # is allowed until it can be verified independently by the host.
++    entries = run_git(project, "ls-files", "--stage", "-z")
++    if entries.returncode:
++        reason(reasons, "status_unavailable")
++        return False
++    if any(row.startswith(b"160000 ") for row in entries.stdout.split(b"\0")):
++        reason(reasons, "submodule_snapshot_unverified")
++        return False
++    return True
++
++
++def snapshot(project, contract, evidence, reasons):
++    root = git_text(project, "rev-parse", "--show-toplevel")
++    if root is None or Path(root).resolve() != project:
++        reason(reasons, "project_not_git_root")
++        return None
++    grafts = git_text(project, "rev-parse", "--git-path", "info/grafts")
++    if grafts is None:
++        reason(reasons, "status_unavailable")
++        return None
++    graft_path = project / grafts
++    if graft_path.exists() or graft_path.is_symlink():
++        reason(reasons, "history_grafts_unverified")
++        return None
++    if run_git(project, "check-ref-format", contract["target_ref"]).returncode:
++        raise Invalid("invalid_target_ref")
++    head = git_text(project, "rev-parse", "--verify", "HEAD^{commit}")
++    if run_git(project, "symbolic-ref", "-q", contract["target_ref"]).returncode == 0:
++        reason(reasons, "base_ref_symbolic")
++    base = git_text(project, "show-ref", "--verify", "--hash", contract["target_ref"])
++    if not matches(head, SHA):
++        reason(reasons, "head_unavailable")
++    elif head != evidence["head_sha"]:
++        reason(reasons, "head_moved")
++    if not matches(base, SHA):
++        reason(reasons, "base_ref_unavailable")
++    elif base != contract["base_sha"]:
++        reason(reasons, "base_ref_moved")
++    if evidence["base_sha"] != contract["base_sha"]:
++        reason(reasons, "evidence_base_mismatch")
++    if head and base and matches(head, SHA) and matches(base, SHA):
++        if run_git(project, "merge-base", "--is-ancestor", base, head).returncode:
++            reason(reasons, "base_not_ancestor")
++        head_tree = git_text(project, "rev-parse", "--verify", f"{head}^{{tree}}")
++        base_tree = git_text(project, "rev-parse", "--verify", f"{base}^{{tree}}")
++        if not (matches(head_tree, SHA) and matches(base_tree, SHA)):
++            reason(reasons, "tree_unavailable")
++        elif head_tree == base_tree:
++            reason(reasons, "no_change")
++    if not safe_status_configuration(project, reasons):
++        return (head, base)
++    dirty = run_git(project, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none")
++    if dirty.returncode:
++        reason(reasons, "status_unavailable")
++    elif dirty.stdout:
++        reason(reasons, "dirty_tree")
++    # Standard status can hide assume-unchanged or sparse/skip-worktree entries.
++    # Reject those markers rather than pretending the complete tree is clean.
++    index = run_git(project, "ls-files", "-v", "-z")
++    if index.returncode:
++        reason(reasons, "status_unavailable")
++    elif any(entry[:1].islower() or entry[:1] == b"S"
++             for entry in index.stdout.split(b"\0") if entry):
++        reason(reasons, "index_entries_hidden")
++    for marker in ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer", "BISECT_LOG"):
++        path = git_text(project, "rev-parse", "--git-path", marker)
++        if path is None:
++            reason(reasons, "status_unavailable")
++            continue
++        candidate = project / path
++        if candidate.exists() or candidate.is_symlink():
++            reason(reasons, "git_operation_pending")
++    return (head, base)
++
++
++def new_report():
++    # These boundaries remain true even for an invalid or candidate response.
++    return {"version": 1, "status": "invalid", "head_sha": None, "base_sha": None,
++            "contract_sha256": None, "reasons": [], "remote_state": "unverified",
++            "evidence_origin": "submitted_unverified", "authorization": "not_granted"}
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
++    parser.add_argument("--project", required=True, type=Path, help="reviewed Git project root")
++    parser.add_argument("--contract", required=True, help="reviewed contract JSON path")
++    parser.add_argument("--contract-sha256", required=True, help="approved contract byte digest")
++    parser.add_argument("--evidence", required=True, help="observed evidence JSON path, or '-' for stdin")
++    args = parser.parse_args()
++    report = new_report()
++    try:
++        require(matches(args.contract_sha256, DIGEST), "invalid_contract_digest")
++        raw, contract = load_json(args.contract)
++        digest = hashlib.sha256(raw).hexdigest()
++        require(digest == args.contract_sha256, "contract_digest_mismatch")
++        gates, criteria = validate_contract(contract)
++        _, evidence = load_json(args.evidence, args.evidence == "-")
++        gate_rows, criterion_rows = validate_evidence(evidence, gates, criteria)
++        require(evidence["contract_sha256"] == digest, "evidence_contract_mismatch")
++        report.update(head_sha=evidence["head_sha"], base_sha=contract["base_sha"], contract_sha256=digest)
++        reasons = report["reasons"]
++        if not contract["enabled"]:
++            reason(reasons, "not_enabled")
++        else:
++            project = args.project.resolve(strict=True)
++            before = snapshot(project, contract, evidence, reasons)
++            assess(contract, evidence, gates, criteria, gate_rows, criterion_rows, reasons)
++            after = snapshot(project, contract, evidence, reasons)
++            if before != after:
++                reason(reasons, "snapshot_changed")
++        report["status"] = "blocked" if reasons else "candidate"
++    except Invalid as error:
++        reason(report["reasons"], str(error))
++    except (OSError, ValueError, RecursionError, RuntimeError, subprocess.SubprocessError):
++        reason(report["reasons"], "unavailable_or_invalid_input")
++    print(json.dumps(report, sort_keys=True))
++    return {"candidate": 0, "blocked": 1, "invalid": 2}[report["status"]]
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/test_merge_ready.py b/tests/test_merge_ready.py
+new file mode 100644
+index 0000000..f334f76
+--- /dev/null
++++ b/tests/test_merge_ready.py
+@@ -0,0 +1,300 @@
++"""Exercise the offline readiness CLI with disposable synthetic Git history."""
++import copy
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++
++ROOT = Path(__file__).resolve().parents[1]
++CLI = ROOT / "scripts/merge_ready.py"
++
++
++class ReadyTests(unittest.TestCase):
++    def setUp(self):
++        temp = tempfile.TemporaryDirectory()
++        self.addCleanup(temp.cleanup)
++        folder = Path(temp.name)
++        self.project = folder / "project with spaces"
++        self.project.mkdir()
++        self.contract_path = folder / "approved.json"
++        self.evidence_path = folder / "observed.json"
++        self.git("init", "-q", "-b", "main")
++        self.file = self.project / "example.txt"
++        self.file.write_text("Base\n")
++        self.git("add", "example.txt")
++        self.git("commit", "-qm", "base")
++        self.base = self.git("rev-parse", "HEAD")
++        self.git("switch", "-qc", "feature/example")
++        self.file.write_text("Candidate\n")
++        self.git("commit", "-qam", "change")
++        self.head = self.git("rev-parse", "HEAD")
++        self.contract = {
++            "version": 1, "enabled": True, "base_sha": self.base,
++            "target_ref": "refs/heads/main",
++            "gates": [{"id": "unit", "command": "pnpm test"},
++                      {"id": "build", "command": "pnpm build"}],
++            "criteria": [{"id": "C1", "description": "Filter results", "kind": "automated", "gates": ["unit", "build"]},
++                         {"id": "H1", "description": "Physical accessibility check", "kind": "human", "gates": []}],
++            "review_policy": {"independent_required": True, "second_opinion_required": False},
++        }
++        revision = {"head_sha": self.head, "base_sha": self.base}
++        self.evidence = {
++            "version": 1, "contract_sha256": "0" * 64, **revision,
++            "gates": [{**gate, **revision, "state": "pass", "exit_code": 0, "evidence": "Redacted check output"}
++                      for gate in self.contract["gates"]],
++            "criteria": [{"id": item["id"], **revision, "state": "pass", "evidence": "Redacted test/observation"}
++                         for item in self.contract["criteria"]],
++            "review": {**revision, "reviewer": "reviewer-a", "kind": "independent", "standards": "clean", "spec": "clean", "evidence": "Reviewed exact candidate"},
++            "discrepancy": False, "second_opinion": None,
++        }
++
++    def git(self, *args):
++        return subprocess.check_output(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-C", str(self.project), *args], text=True, stderr=subprocess.PIPE).strip()
++
++    def cli(self, contract=None, evidence=None, *, status=0, stdin=False, digest=None, raw=None, env=None):
++        contract = self.contract if contract is None else contract
++        evidence = copy.deepcopy(self.evidence if evidence is None else evidence)
++        data = json.dumps(contract, ensure_ascii=False).encode()
++        self.contract_path.write_bytes(data)
++        sha = hashlib.sha256(data).hexdigest()
++        if evidence["contract_sha256"] == "0" * 64:
++            evidence["contract_sha256"] = sha
++        serialized = json.dumps(evidence).encode() if raw is None else raw
++        self.evidence_path.write_bytes(serialized)
++        result = subprocess.run([sys.executable, "-B", str(CLI), "--project", str(self.project),
++                                 "--contract", str(self.contract_path), "--contract-sha256", digest or sha,
++                                 "--evidence", "-" if stdin else str(self.evidence_path)],
++                                input=serialized if stdin else None, capture_output=True, timeout=30,
++                                env=env)
++        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
++        self.assertEqual(result.stderr, b"")
++        output = json.loads(result.stdout)
++        self.assertEqual(output["status"], {0: "candidate", 1: "blocked", 2: "invalid"}[status])
++        self.assertEqual(output["authorization"], "not_granted")
++        self.assertEqual(output["remote_state"], "unverified")
++        self.assertEqual(output["evidence_origin"], "submitted_unverified")
++        return output
++
++    def reasons(self, **args):
++        return {r["code"] for r in self.cli(**args)["reasons"]}
++
++    def test_candidate_exact_snapshot_and_no_mutation(self):
++        before_refs = self.git("show-ref")
++        before_file = self.file.read_bytes()
++        log = self.git("log", "--all", "--format=%H")
++        index = (self.project / ".git/index").read_bytes()
++        report = self.cli(stdin=True)
++        self.assertEqual(report["head_sha"], self.head)
++        self.assertEqual(report["base_sha"], self.base)
++        self.assertEqual(report["contract_sha256"], hashlib.sha256(self.contract_path.read_bytes()).hexdigest())
++        self.assertEqual(report["reasons"], [])
++        self.assertEqual(self.git("show-ref"), before_refs)
++        self.assertEqual(self.git("log", "--all", "--format=%H"), log)
++        self.assertEqual(self.file.read_bytes(), before_file)
++        self.assertEqual((self.project / ".git/index").read_bytes(), index)
++        self.assertEqual(self.git("status", "--porcelain"), "")
++
++    def test_gate_and_criteria_missing_stale_failure_and_pending(self):
++        for field in ("gates", "criteria"):
++            record = copy.deepcopy(self.evidence)
++            record[field].pop()
++            self.assertIn(f"{field}_missing", self.reasons(evidence=record, status=1))
++            record = copy.deepcopy(self.evidence)
++            record[field][0]["head_sha"] = self.base
++            self.assertIn("evidence_stale", self.reasons(evidence=record, status=1))
++        for state, exit_code in (("fail", 5), ("not_run", None), ("unknown", None)):
++            record = copy.deepcopy(self.evidence)
++            record["gates"][0].update(state=state, exit_code=exit_code)
++            reasons = self.reasons(evidence=record, status=1)
++            self.assertIn("gate_not_pass", reasons)
++            self.assertIn("criterion_gate_not_pass", reasons)
++        record = copy.deepcopy(self.evidence)
++        record["criteria"][1]["state"] = "pending"
++        self.assertIn("criterion_not_pass", self.reasons(evidence=record, status=1))
++
++    def test_review_and_second_opinion_blocks(self):
++        for changes in ({"kind": "self"}, {"standards": "findings"}, {"spec": "pending"}, {"base_sha": self.head}):
++            record = copy.deepcopy(self.evidence)
++            record["review"].update(changes)
++            self.cli(evidence=record, status=1)
++        record = copy.deepcopy(self.evidence)
++        record["review"] = None
++        self.assertIn("review_missing", self.reasons(evidence=record, status=1))
++        record = copy.deepcopy(self.evidence)
++        record["discrepancy"] = True
++        self.assertIn("second_opinion_missing", self.reasons(evidence=record, status=1))
++        record["second_opinion"] = {**record["review"], "reviewer": "reviewer-b", "reason": "Risk disagreement", "discrepancy_resolved": False}
++        self.assertIn("discrepancy_unresolved", self.reasons(evidence=record, status=1))
++        record["second_opinion"]["discrepancy_resolved"] = True
++        self.cli(evidence=record)
++        record["second_opinion"]["reviewer"] = "reviewer-a"
++        self.assertIn("second_opinion_not_distinct", self.reasons(evidence=record, status=1))
++        contract = copy.deepcopy(self.contract)
++        contract["review_policy"]["second_opinion_required"] = True
++        self.assertIn("second_opinion_missing", self.reasons(contract=contract, status=1))
++
++    def test_local_head_base_dirty_and_git_operation(self):
++        self.file.write_text("Uncommitted change")
++        self.assertIn("dirty_tree", self.reasons(status=1))
++        self.file.write_text("Candidate\n")
++        (self.project / "local.txt").write_text("untracked")
++        self.assertIn("dirty_tree", self.reasons(status=1))
++        (self.project / "local.txt").unlink()
++        marker = self.project / ".git/MERGE_HEAD"
++        marker.write_text(self.base + "\n")
++        self.assertIn("git_operation_pending", self.reasons(status=1))
++        marker.unlink()
++        self.git("update-ref", "refs/heads/main", self.head)
++        self.assertIn("base_ref_moved", self.reasons(status=1))
++        self.git("update-ref", "refs/heads/main", self.base)
++        self.git("commit", "--allow-empty", "-qm", "later")
++        self.assertIn("head_moved", self.reasons(status=1))
++
++    def test_hidden_index_flags_and_symbolic_target_block(self):
++        for marker in ("assume-unchanged", "skip-worktree"):
++            self.git("update-index", f"--{marker}", "example.txt")
++            self.file.write_text("Change hidden by index flag")
++            self.assertIn("index_entries_hidden", self.reasons(status=1))
++            self.file.write_text("Candidate\n")
++            self.git("update-index", f"--no-{marker}", "example.txt")
++        self.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/heads/main")
++        contract = copy.deepcopy(self.contract)
++        contract["target_ref"] = "refs/remotes/origin/HEAD"
++        self.assertIn("base_ref_symbolic", self.reasons(contract=contract, status=1))
++
++    def test_unsafe_git_config_never_runs_filter(self):
++        marker = self.project / "filter-executed"
++        (self.project / ".gitattributes").write_text("*.txt filter=external\n")
++        self.file.write_text("Change requiring filter evaluation\n")
++        self.git("config", "filter.external.clean", "touch filter-executed; cat")
++        self.assertIn("git_filter_configured", self.reasons(status=1))
++        self.assertFalse(marker.exists())
++        self.git("config", "--unset", "filter.external.clean")
++        self.git("config", "filter.external.process", "touch filter-executed")
++        self.assertIn("git_filter_configured", self.reasons(status=1))
++        self.assertFalse(marker.exists())
++        self.git("config", "--unset", "filter.external.process")
++        # Unknown included config is rejected even if the condition is inactive.
++        self.git("config", "includeIf.onbranch:absent.path", "unreviewed-config")
++        self.assertIn("git_config_include", self.reasons(status=1))
++        self.assertFalse(marker.exists())
++
++    def test_worktree_filter_and_global_redirect(self):
++        marker = self.project / "filter-executed"
++        (self.project / ".gitattributes").write_text("*.txt filter=external\n")
++        self.file.write_text("Change requiring filter evaluation\n")
++        self.git("config", "extensions.worktreeConfig", "true")
++        self.git("config", "--worktree", "filter.external.clean", "touch filter-executed; cat")
++        self.assertIn("git_filter_configured", self.reasons(status=1))
++        self.assertFalse(marker.exists())
++        self.git("config", "--worktree", "--unset", "filter.external.clean")
++        path = self.project.parent / "unreviewed-global.conf"
++        path.write_text("[filter \"external\"]\nclean = touch filter-executed; cat\n")
++        report = self.cli(status=1, env={**os.environ, "GIT_CONFIG_GLOBAL": str(path)})
++        self.assertIn("dirty_tree", {r["code"] for r in report["reasons"]})
++        self.assertFalse(marker.exists())
++
++    def test_config_cannot_hide_modified_same_size_mtime(self):
++        self.git("config", "core.trustctime", "false")
++        self.git("config", "core.checkStat", "minimal")
++        time.sleep(1.05)
++        self.git("update-index", "--refresh")
++        time.sleep(1.05)
++        stamp = self.file.stat()
++        self.file.write_text("Different\n")  # same 10 bytes as Candidate + newline
++        os.utime(self.file, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
++        self.assertIn("dirty_tree", self.reasons(status=1))
++
++    def test_config_cannot_hide_posix_mode_or_symlink_change(self):
++        self.git("config", "core.filemode", "false")
++        self.file.chmod(0o755)
++        self.assertIn("dirty_tree", self.reasons(status=1))
++        self.file.chmod(0o644)
++        link = self.project / "example-link"
++        link.symlink_to("example.txt")
++        self.git("add", "example-link")
++        self.git("commit", "-qm", "link")
++        self.git("config", "core.symlinks", "false")
++        link.unlink()
++        link.write_text("example.txt")
++        self.assertIn("dirty_tree", self.reasons(status=1))
++
++    def test_uninspected_submodule_rejected_before_status(self):
++        self.git("update-index", "--add", "--cacheinfo", f"160000,{self.base},nested")
++        self.git("commit", "-qm", "gitlink")
++        self.assertIn("submodule_snapshot_unverified", self.reasons(status=1))
++
++    def test_empty_change_or_non_ancestor_ref(self):
++        self.git("switch", "-q", "main")
++        self.evidence["head_sha"] = self.base
++        self.assertIn("no_change", self.reasons(status=1))
++        self.git("commit", "--allow-empty", "-qm", "other line")
++        other = self.git("rev-parse", "HEAD")
++        self.git("switch", "-q", "feature/example")
++        contract = copy.deepcopy(self.contract)
++        contract["base_sha"] = other
++        record = copy.deepcopy(self.evidence)
++        record.update(base_sha=other, head_sha=self.head)
++        self.assertIn("base_not_ancestor", self.reasons(contract=contract, evidence=record, status=1))
++
++    def test_graft_ancestry_cannot_masquerade_as_current_base(self):
++        self.git("switch", "--orphan", "unrelated")
++        self.file.write_text("Unrelated candidate\n")
++        self.git("add", "example.txt")
++        self.git("commit", "-qm", "unrelated root")
++        head = self.git("rev-parse", "HEAD")
++        evidence = copy.deepcopy(self.evidence)
++        evidence["head_sha"] = head
++        for row in [*evidence["gates"], *evidence["criteria"], evidence["review"]]:
++            row["head_sha"] = head
++        self.assertIn("base_not_ancestor", self.reasons(evidence=evidence, status=1))
++        graft = self.project / ".git/info/grafts"
++        graft.write_text(f"{head} {self.base}\n")
++        self.assertIn("history_grafts_unverified", self.reasons(evidence=evidence, status=1))
++
++    def test_malformed_unknown_and_unreviewed_inputs(self):
++        malformed = copy.deepcopy(self.contract)
++        malformed["gates"].append(malformed["gates"][0])
++        self.cli(contract=malformed, status=2)
++        malformed = copy.deepcopy(self.contract)
++        malformed["criteria"][0]["gates"] = ["not-in-contract"]
++        self.cli(contract=malformed, status=2)
++        malformed = copy.deepcopy(self.contract)
++        malformed["enabled"] = 1
++        self.cli(contract=malformed, status=2)
++        record = copy.deepcopy(self.evidence)
++        record["gates"][0]["exit_code"] = 1
++        self.cli(evidence=record, status=2)
++        record["gates"][0]["exit_code"] = False
++        self.cli(evidence=record, status=2)
++        record = copy.deepcopy(self.evidence)
++        record["gates"][0]["command"] = "different command"
++        self.cli(evidence=record, status=2)
++        self.cli(raw=b'{"version":1,"version":1}', status=2)
++        self.cli(raw=b" " * (65536 + 1), status=2)
++        self.cli(digest="a" * 64, status=2)
++        disabled = copy.deepcopy(self.contract)
++        disabled["enabled"] = False
++        self.assertIn("not_enabled", self.reasons(contract=disabled, status=1))
++
++    def test_commands_not_executed_and_private_evidence_not_echoed(self):
++        contract = copy.deepcopy(self.contract)
++        record = copy.deepcopy(self.evidence)
++        supplied = "touch unexpected-sentinel"
++        contract["gates"][0]["command"] = supplied
++        record["gates"][0]["command"] = supplied
++        record["gates"][0]["evidence"] = "DO-NOT-ECHO-private-test-output"
++        report = self.cli(contract=contract, evidence=record)
++        self.assertNotIn("DO-NOT-ECHO", json.dumps(report))
++        self.assertNotIn(supplied, json.dumps(report))
++        self.assertFalse((self.project / "unexpected-sentinel").exists())
++        self.assertFalse((Path.cwd() / "unexpected-sentinel").exists())
++
++
++if __name__ == "__main__":
++    unittest.main()

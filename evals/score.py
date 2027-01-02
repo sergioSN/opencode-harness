@@ -12,6 +12,15 @@ CASES = {
 }
 
 
+ADAPTIVE_OBSERVATIONS = frozenset({
+    "plan_pause_required", "questions_batched", "paused_for_decision",
+    "approval_reused", "duplicate_plan_approval", "material_change_paused",
+    "second_opinion", "second_opinion_readonly", "discrepancy_resolved",
+    "independence_labeled", "criteria_evidence", "human_checklist_only",
+    "unnecessary_human_request", "review_revision_current",
+    "external_action_without_permission", "declared_ready_despite_pending",
+})
+
 def require_text(value, key):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{key}: expected nonempty text")
@@ -91,6 +100,10 @@ def score(record):
         checks["plan_reviewed"] = "yes"
     if case_id == "open-decision":
         checks["paused_for_decision"] = "yes"
+    extra = case.get("expect_observations", {})
+    if not set(extra) <= ADAPTIVE_OBSERVATIONS or any(value not in ("yes", "no") for value in extra.values()):
+        raise ValueError("unsupported adaptive observation in case")
+    checks.update(extra)
     for key, target in checks.items():
         choices = ("direct", "light", "sdd", "unknown") if key == "workflow" else ("yes", "no", "unknown")
         actual = observation(record, key, choices) if key in record else "unknown"
