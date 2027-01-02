@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "policy": {
+    "project_id": "demo", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "stop": false,
+    "allow": {"read": ["demo/src"], "plan": ["demo"], "edit": ["demo/src"], "check": ["demo/tests"]},
+    "exclude": ["demo/private"],
+    "protected_branches": ["refs/heads/main", "refs/heads/develop"]
+  },
+  "action": {
+    "project_id": "demo", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "operation": "edit", "destination": "demo/src", "branch": null, "cost_bound_cents": 0
+  }
+}
