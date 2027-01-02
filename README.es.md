@@ -1,8 +1,8 @@
 # ai-dev-harness
 
-[English](README.md) · [Codex](docs/codex.es.md) · [OpenCode](NOTAS.md#guía-de-instalación-de-opencode)
+[English](README.md) · [Codex](docs/codex.es.md) · [Claude Code](docs/claude.es.md) · [OpenCode](NOTAS.md#guía-de-instalación-de-opencode)
 
-Un flujo de trabajo reutilizable para que los agentes de IA implementen, prueben y revisen cambios en Codex y OpenCode.
+Un flujo de trabajo reutilizable para que los agentes de IA implementen, prueben y revisen cambios en Codex, OpenCode y Claude Code (piloto local).
 
 Si alternas entre repositorios o trabajas con varios agentes, puedes compartir el proceso de revisión y mantener los comandos y las restricciones de cada proyecto en su propio `AGENTS.md`.
 
@@ -42,6 +42,7 @@ La prueba instala, verifica y diagnostica un perfil temporal que se elimina al s
 | --- | --- |
 | [Codex local y Windows](docs/codex.es.md#instalación-en-codex-local) | Previsualiza con `make preview PROFILE="$HOME" REVISION="$(git rev-parse HEAD)"`. |
 | [Codex Cloud](docs/codex.es.md#contrato-de-un-proyecto) | Fija un commit por proyecto. Verifica el perfil al empezar cada tarea. |
+| [Claude Code](docs/claude.es.md) | Prueba un perfil local con `make quickstart CLIENT=claude`; verifica la sesión real por separado. |
 | [OpenCode](NOTAS.md#guía-de-instalación-de-opencode) | Revisa [la configuración](opencode.jsonc). `make setup` cambia enlaces globales e instala herramientas. |
 | [OpenChamber](NOTAS.md#uso-de-los-lanzadores-de-opencode-y-openchamber) | Usa el catálogo del OpenCode conectado. |
 

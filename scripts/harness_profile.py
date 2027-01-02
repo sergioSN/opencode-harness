@@ -1,4 +1,4 @@
-"""Read the pinned harness from local Git objects and compare Codex profiles."""
+"""Read the pinned harness from local Git objects and compare agent profiles."""
 import json
 import os
 from pathlib import Path
@@ -137,8 +137,29 @@ def skill_files(revision):
     return files
 
 
-def managed_files(revision, home):
-    profiles = [f"codex/agents/{role}.toml" for role in codex_roles(revision)]
+def profile_paths(home, client):
+    if client == "codex":
+        return home / ".codex/AGENTS.md", home / ".codex/agents", home / ".agents/skills"
+    if client == "claude":
+        return home / ".claude/CLAUDE.md", home / ".claude/agents", home / ".claude/skills"
+    raise ValueError(f"cliente no admitido: {client}")
+
+
+def profile_roles(revision, client):
+    if client == "codex":
+        return codex_roles(revision)
+    if client == "claude":
+        expected = tuple(f"claude/agents/{role}.md" for role in AGENTS)
+        if set(read_files(revision, "claude/agents")) != {Path(p) for p in expected}:
+            raise ValueError(f"la revisión {revision} no contiene el adaptador de Claude Code completo")
+        return AGENTS
+    raise ValueError(f"cliente no admitido: {client}")
+
+
+def managed_files(revision, home, client="codex"):
+    rules_path, agents_root, skills_root = profile_paths(home, client)
+    ext = "toml" if client == "codex" else "md"
+    profiles = [f"{client}/agents/{role}.{ext}" for role in profile_roles(revision, client)]
     source = read_files(revision, "AGENTS.md", *profiles)
     for path in ["AGENTS.md", *profiles]:
         if Path(path) not in source:
@@ -149,18 +170,18 @@ def managed_files(revision, home):
     rules = guide.split(BEGIN, 1)[1].split(END, 1)[0].strip()
     if not rules:
         raise ValueError("las reglas compartidas no pueden estar vacías")
-    files = {home / ".codex/AGENTS.md": (
+    files = {rules_path: (
         f"# Harness compartido — {revision}\n\n".encode() + rules + b"\n"
     )}
     for profile in profiles:
-        files[home / ".codex/agents" / Path(profile).name] = source[Path(profile)]
+        files[agents_root / Path(profile).name] = source[Path(profile)]
     for rel, content in skill_files(revision).items():
-        files[home / ".agents" / rel] = content
+        files[skills_root / rel.relative_to("skills")] = content
     return files
 
 
-def profile_revision(home):
-    rules = home / ".codex/AGENTS.md"
+def profile_revision(home, client="codex"):
+    rules, _, _ = profile_paths(home, client)
     require_safe(rules, home)
     if rules.is_file():
         with rules.open("rb") as source:
@@ -171,10 +192,10 @@ def profile_revision(home):
     return "sin identificar"
 
 
-def pending_files(home, files):
-    skills_root = home / ".agents/skills"
+def pending_files(home, files, client="codex"):
+    _, _, skills_root = profile_paths(home, client)
     override = home / ".codex/AGENTS.override.md"
-    if override.exists() or override.is_symlink():
+    if client == "codex" and (override.exists() or override.is_symlink()):
         raise ValueError(f"{override} impediría descubrir las reglas; no se modificó nada")
     for path in files:
         require_safe(path, home)
@@ -195,8 +216,8 @@ def pending_files(home, files):
     return {path: content for path, content in files.items() if not path.exists()}
 
 
-def verify_profile(home, files):
-    missing = pending_files(home, files)
+def verify_profile(home, files, client="codex"):
+    missing = pending_files(home, files, client)
     if missing:
         raise ValueError("faltan archivos: " + ", ".join(str(p.relative_to(home)) for p in missing))
     return len(files)

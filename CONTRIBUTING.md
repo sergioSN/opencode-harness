@@ -7,7 +7,7 @@ Update the matching rows together. Keep examples synthetic and never commit loca
 | Change | Files and checks |
 | --- | --- |
 | Command or flag | Update the CLI in scripts/, Makefile and its help, both READMEs, both runtime guides and CLI tests. Run make help and the documented examples. |
-| Profile, skill or agent | Check skills/, agents/, codex/agents/, scripts/harness_profile.py, manifests, installer and doctor. Test collisions and earlier pins. Update both guides. |
+| Profile, skill or agent | Check skills/, agents/, codex/agents/, claude/agents/, scripts/harness_profile.py, manifests, installer and doctor. Test collisions and earlier pins. Update both guides. |
 | Runtime or configuration | Review opencode.jsonc, launchers, NOTES.md and NOTAS.md or both Codex guides. Test compatibility without moving consumer pins. |
 | Security or licensing | Review rules, permissions, provenance, LICENSE and THIRD_PARTY_NOTICES.md. Add rejection tests and request independent review. |
 | Product UI | Contribute in the owning product repository. Keep product data out of the harness. |

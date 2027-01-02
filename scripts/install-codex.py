@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage a reviewed, pinned harness for Codex. See docs/codex.md."""
+"""Stage a reviewed, pinned harness for Codex or Claude Code."""
 from argparse import ArgumentParser
 import os
 from pathlib import Path
@@ -28,7 +28,7 @@ except (CalledProcessError, OSError, ValueError) as error:
     sys.exit(f"Instalación rechazada: {error}")
 
 from harness_profile import (
-    LOCK_NAME, check_guide, git, managed_files, pending_files, resolve_revision,
+    LOCK_NAME, check_guide, git, managed_files, pending_files, profile_paths, resolve_revision,
     verify_profile, write_files,
 )
 
@@ -41,10 +41,10 @@ def install(args, revision):
         raise ValueError("--home debe identificar un directorio ya existente")
     if args.project is not None:
         check_guide(args.project, revision)
-    files = managed_files(revision, home)
+    files = managed_files(revision, home, args.client)
     if args.verify:
-        return 0, verify_profile(home, files)
-    pending = pending_files(home, files)
+        return 0, verify_profile(home, files, args.client)
+    pending = pending_files(home, files, args.client)
     if args.apply:
         write_files(pending)
     return len(pending), len(files)
@@ -53,6 +53,7 @@ def install(args, revision):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--revision", help="SHA de 40 caracteres del checkout revisado")
+    parser.add_argument("--client", choices=("codex", "claude"), default="codex")
     parser.add_argument("--project", type=Path, help=f"raíz del proyecto con {LOCK_NAME}")
     parser.add_argument("--home", type=Path, default=Path.home())
     modes = parser.add_mutually_exclusive_group()
@@ -67,9 +68,10 @@ if __name__ == "__main__":
     if options.verify:
         home = options.home.resolve()
         print(f"Verificado: {revision}; {total} ficheros gestionados.")
-        print(f"Reglas comunes: {home / '.codex/AGENTS.md'}")
-        print(f"Agentes Codex: {home / '.codex/agents'}")
-        print(f"Skills comunes: {home / '.agents/skills'}")
+        rules, agents, skills = profile_paths(home, options.client)
+        print(f"Reglas comunes: {rules}")
+        print(f"Agentes {'Codex' if options.client == 'codex' else 'Claude Code'}: {agents}")
+        print(f"Skills comunes: {skills}")
         if options.project is not None:
             print(f"Reglas del proyecto: {options.project.resolve() / 'AGENTS.md'}")
     else:
