@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "checkpoint": {
+    "project_id": "demo",
+    "task_id": "task-1",
+    "action_id": "step-1",
+    "revision": "1111111111111111111111111111111111111111",
+    "generation": 3,
+    "status": "interrupted",
+    "outcome": "not_applied",
+    "operation": "edit",
+    "destination": "demo/src",
+    "attempts": 1,
+    "routine_spent_cents": 2,
+    "project_spent_cents": 3,
+    "routine_retries": 0,
+    "project_retries": 0
+  },
+  "expected": {
+    "project_id": "demo",
+    "task_id": "task-1",
+    "action_id": "step-1",
+    "revision": "1111111111111111111111111111111111111111",
+    "generation": 3,
+    "receipt": "6b7b30db0b66068e8845ee75d2b7e591d828c507eba1e6cd5449185f3a0c2939"
+  },
+  "authorization_current": true,
+  "policy": {
+    "version": 1,
+    "routine": {
+      "project_id": "demo",
+      "mode": "workspace",
+      "allow": {
+        "edit": [
+          "demo/src"
+        ]
+      },
+      "exclude": [],
+      "budget_cents": 10,
+      "spent_cents": 3,
+      "max_retries": 2,
+      "retries": 0,
+      "stop": false
+    },
+    "project": {
+      "project_id": "demo",
+      "mode": "workspace",
+      "allow": {
+        "edit": [
+          "demo/src"
+        ]
+      },
+      "exclude": [],
+      "budget_cents": 10,
+      "spent_cents": 3,
+      "max_retries": 2,
+      "retries": 0,
+      "stop": false
+    },
+    "action": {
+      "project_id": "demo",
+      "operation": "edit",
+      "destination": "demo/src",
+      "cost_bound_cents": 2,
+      "retry": true
+    }
+  }
+}
